@@ -21,6 +21,7 @@ import { getCategoryIcon } from '../shared/categoryIcons';
 import { focusRevealedEditor } from '../shared/dialogFocus';
 import { CardHead, EditorField, GRID_2, INPUT, PANEL, TEXTAREA } from '../shared/dialogParts';
 import { BookingCostsSection } from './BookingCostsSection';
+import { ShoppingPlaceSection } from '../Shopping/ShoppingPlaceSection';
 import { PlaceContactFields } from './PlaceContactFields';
 import PlaceDetailsColumn from './PlaceDetailsColumn';
 import { HeaderPills } from './PlaceFormHeaderPills';
@@ -400,6 +401,7 @@ function PlaceFormColumns({
             />
           </div>
         )}
+        {place && <ShoppingPlaceSection tripId={S.tripId} placeId={place.id} mobile={isMobile} />}
       </form>
       {twoColumn && <CollectionPicker bias={S.locationBias} onSelect={handleSelectMapsResult} t={t} />}
     </div>

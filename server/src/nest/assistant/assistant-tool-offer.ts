@@ -329,8 +329,8 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     tripPart: true,
   },
   packing: {
-    about: "The trip's packing lists (items, bags, templates) and its to-do list.",
-    controllers: ['PackingMcp', 'TodoMcp'],
+    about: "The trip's packing lists (items, bags, templates), to-do lists and native shopping lists, including buyers, purchases and single-item expense links.",
+    controllers: ['PackingMcp', 'TodoMcp', 'ShoppingMcp'],
     tripPart: true,
   },
   budget: {

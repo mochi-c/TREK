@@ -1,16 +1,9 @@
-import type { CSSProperties } from 'react'
 import { Check, ChevronRight, Flag, Calendar, GripVertical, UserRound } from 'lucide-react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import type { TodoItem } from '../../types'
 import MarkdownText from '../shared/MarkdownText'
 import { katColor, PRIO_CONFIG, type Member } from './todoListModel'
-
-/** A quiet pill for the row's facts: filled, no frame, the packing list's badge. */
-const badge: CSSProperties = {
-  fontSize: 'calc(10.5px * var(--fs-scale-caption, 1))', display: 'inline-flex', alignItems: 'center', gap: 4,
-  padding: '2px 8px', borderRadius: 99, fontWeight: 600,
-  color: 'var(--text-muted)', background: 'var(--bg-tertiary)',
-}
+import '../shared/checklistChrome.css'
 
 /** A single task row in the todo list. Pure presentation; all behaviour is
  *  delegated to onSelect/onToggle so TodoListPanel stays a layout component. */
@@ -45,6 +38,7 @@ export default function TodoRow({ item, members, categories, today, isSelected, 
 
   return (
     <div key={item.id}
+      className={`checklist-row ${divider ? 'checklist-row--divider' : ''}`}
       // Selecting the task has no other trigger, so the row is the control. Its
       // checkbox and its drag handle answer for themselves, hence the key handler
       // only fires when the row itself has focus.
@@ -65,8 +59,7 @@ export default function TodoRow({ item, members, categories, today, isSelected, 
       onDragLeave={canDrag ? (e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) drag!.onOver(-1) }) : undefined}
       onDrop={canDrag ? (e => { e.preventDefault(); e.stopPropagation(); drag!.onDrop(item.id) }) : undefined}
       style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', position: 'relative',
-        borderTop: divider ? '1px solid var(--border-faint)' : 'none', cursor: 'pointer',
+        cursor: 'pointer',
         background: isSelected ? 'var(--bg-secondary)' : 'transparent',
         boxShadow: drag?.isOver ? 'inset 3px 0 0 0 var(--accent)' : isSelected ? 'inset 3px 0 0 0 var(--text-primary)' : 'none',
         opacity: drag?.isDragging ? 0.4 : 1,
@@ -93,13 +86,7 @@ export default function TodoRow({ item, members, categories, today, isSelected, 
       {/* The packing list's box: filled with the accent once done, an outline until then. */}
       <button type="button" onClick={e => { e.stopPropagation(); if (canEdit) onToggle(item.id, !done) }}
         aria-pressed={done}
-        style={{
-          flexShrink: 0, cursor: canEdit ? 'pointer' : 'default', padding: 0, width: 20, height: 20, borderRadius: 6,
-          display: 'grid', placeItems: 'center',
-          border: `1.5px solid ${done ? 'var(--accent)' : 'var(--text-faint)'}`,
-          background: done ? 'var(--accent)' : 'transparent', color: 'var(--accent-text)',
-          transition: 'background 180ms ease, border-color 180ms ease',
-        }}>
+        className="checklist-check" style={{ cursor: canEdit ? 'pointer' : 'default' }}>
         <Check size={12} strokeWidth={3} style={{ opacity: done ? 1 : 0, transform: done ? 'scale(1)' : 'scale(0.5)', transition: 'opacity 180ms ease, transform 200ms ease' }} />
       </button>
 
@@ -122,13 +109,12 @@ export default function TodoRow({ item, members, categories, today, isSelected, 
         {!!(prio || item.due_date || catColor) && (
         <div style={{ display: 'flex', gap: 5, marginTop: 6, flexWrap: 'wrap' }}>
           {prio && (
-            <span style={{ ...badge, color: prio.color, background: `color-mix(in srgb, ${prio.color} 12%, transparent)` }}>
+            <span className="checklist-badge" style={{ color: prio.color, background: `color-mix(in srgb, ${prio.color} 12%, transparent)` }}>
               <Flag size={9} />{prio.label}
             </span>
           )}
           {item.due_date && (
-            <span style={{
-              ...badge,
+            <span className="checklist-badge" style={{
               color: isOverdue ? '#ef4444' : 'var(--text-muted)',
               background: isOverdue ? 'rgba(239,68,68,0.1)' : 'var(--bg-tertiary)',
             }}>
@@ -136,7 +122,7 @@ export default function TodoRow({ item, members, categories, today, isSelected, 
             </span>
           )}
           {catColor && (
-            <span style={badge}>
+            <span className="checklist-badge">
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: catColor, flexShrink: 0 }} />
               {item.category}
             </span>

@@ -20,6 +20,7 @@ export const STORAGE_REFERENCE_SOURCE_IDS = [
   'photos',
   'files',
   'auth',
+  'shopping',
 ] as const;
 export type StorageReferenceSourceId = (typeof STORAGE_REFERENCE_SOURCE_IDS)[number];
 

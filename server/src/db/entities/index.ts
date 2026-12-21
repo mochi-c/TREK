@@ -133,6 +133,8 @@ import { StorageReleaseQueueSchema } from './StorageReleaseQueue.entity';
 import { TagsSchema } from './Tags.entity';
 import { TodoCategoryAssigneesSchema } from './TodoCategoryAssignees.entity';
 import { TodoItemsSchema } from './TodoItems.entity';
+import { ShoppingListsSchema } from './ShoppingLists.entity';
+import { ShoppingItemsSchema } from './ShoppingItems.entity';
 import { TourActivitiesSchema } from './TourActivities.entity';
 import { TourActivityExclusionsSchema } from './TourActivityExclusions.entity';
 import { TourChangeStepsSchema } from './TourChangeSteps.entity';
@@ -318,6 +320,8 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TagsSchema,
   TodoCategoryAssigneesSchema,
   TodoItemsSchema,
+  ShoppingListsSchema,
+  ShoppingItemsSchema,
   TourActivitiesSchema,
   TourActivityExclusionsSchema,
   TourChangeStepsSchema,

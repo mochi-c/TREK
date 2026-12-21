@@ -203,6 +203,18 @@ describe('the assistant tool catalog', () => {
     expect(journey.map(groupOfTool)).toEqual(journey.map(() => 'journey'));
   });
 
+  it('native shopping loads with the Lists group, with its single-item expense tools behind approval', () => {
+    const entries = registry.list().filter(entry => entry.kind === 'tool' && entry.className === 'ShoppingMcp');
+    expect(entries).toHaveLength(10);
+    for (const entry of entries) {
+      expect(groupOf(entry)).toBe('packing');
+      expect(isOfferedTool(entry.name)).toBe(true);
+      expect(listed.get(entry.name)?.annotations?.readOnlyHint).toBe(entry.name === 'list_shopping');
+    }
+    expect(entries.map(entry => entry.name)).toContain('create_shopping_expense');
+    expect(entries.map(entry => entry.name)).not.toContain('shopping_to_budget');
+  });
+
   it('ASTTOOL-020: the Studio book tools sit in the journey group but no trip chat is offered them, the undo restore least of all', () => {
     const bookTools = [
       'get_book',

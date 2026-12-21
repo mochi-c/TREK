@@ -1,0 +1,4 @@
+services:
+  app:
+    image: trek:native-shopping-5.3.0
+    pull_policy: never

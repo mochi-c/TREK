@@ -56,6 +56,7 @@ const FIXTURES: Record<TrekWsEventName, Record<string, unknown>> = {
   'packing:assignees': { category: 'clothes', assignees: [1, 2] },
   'packing:template-applied': { items: [{ id: 7 }] },
   'packing:bag-totals': {},
+  'shopping:changed': {},
   'todo:created': { item: { id: 4 } },
   'todo:updated': { item: { id: 4 } },
   'todo:deleted': { itemId: 4 },
@@ -206,7 +207,7 @@ const DRIFT_VARIANTS: Partial<Record<TrekWsEventName, Record<string, unknown>[]>
 };
 
 describe('@trek/shared realtime event registry', () => {
-  it('WSEVT-REG-001: pins the authoritative inventory counts (84 trip + 44 user = 128)', () => {
+  it('WSEVT-REG-001: pins the authoritative inventory counts (85 trip + 44 user = 129)', () => {
     // 67th to 69th trip event: the three collab:link:* a shared link emits.
     // 70th and 71st: the road trip's vias and tracks, which used to be written silently.
     // 74th: docsync:changed, so a sync run that moved documents refreshes the
@@ -236,9 +237,10 @@ describe('@trek/shared realtime event registry', () => {
     // place of the trip or unlinked shows in its place detail for every member.
     // 44th user event: journey:entry:commented, so a comment under a journal
     // entry shows for everyone on the journey with their own rights (#1702).
-    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(84);
+    // 85th trip event: shopping:changed refreshes native shopping on every surface.
+    expect(TREK_WS_TRIP_EVENT_NAMES).toHaveLength(85);
     expect(TREK_WS_USER_EVENT_NAMES).toHaveLength(44);
-    expect(TREK_WS_EVENT_NAMES).toHaveLength(128);
+    expect(TREK_WS_EVENT_NAMES).toHaveLength(129);
   });
 
   it('WSEVT-REG-002: every name is domain:action shaped and outside the reserved plugin: namespace', () => {

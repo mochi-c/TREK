@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { render } from '../../../tests/helpers/render'
 import OfflineBanner from './OfflineBanner'
 
@@ -19,12 +19,27 @@ const failedCount = mutationQueue.failedCount as ReturnType<typeof vi.fn>
 const conflictCount = mutationQueue.conflictCount as ReturnType<typeof vi.fn>
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
   _resetNetworkMode()
   Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true })
 })
 
 describe('OfflineBanner (B3 surface)', () => {
+  it('keeps the last counts when a login closes the cache, then recovers on the next poll', async () => {
+    vi.useFakeTimers()
+    pendingCount.mockResolvedValue(0)
+    failedCount.mockResolvedValueOnce(2).mockRejectedValueOnce(Object.assign(new Error('cache replaced'), { name: 'DatabaseClosedError' })).mockResolvedValue(0)
+    conflictCount.mockResolvedValue(0)
+    render(<OfflineBanner />)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByRole('status')).toHaveTextContent('Failed to sync: 2')
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.getByRole('status')).toHaveTextContent('Failed to sync: 2')
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(failedCount).toHaveBeenCalledTimes(3)
+  })
   it('shows the failed pill when failedCount > 0 while online', async () => {
     pendingCount.mockResolvedValue(0)
     failedCount.mockResolvedValue(2)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-/** The two lists the Lists tab switches between. */
-export type ListsSubTab = 'packing' | 'todo';
+/** Native lists shared by the desktop and phone shells. */
+export type ListsSubTab = 'packing' | 'todo' | 'shopping';
 
 const storageKey = (tripId: number) => `trip-lists-subtab-${tripId}`;
 
@@ -43,7 +43,7 @@ export function rememberListsSubTab(tripId: number, tab: ListsSubTab) {
 export function useListsSubTab(tripId: number, { onlyKnownTabs = false }: { onlyKnownTabs?: boolean } = {}) {
   const [subTab, setSubTabState] = useState<ListsSubTab>(() => {
     const saved = readStored(tripId);
-    if (onlyKnownTabs) return saved === 'todo' ? 'todo' : 'packing';
+    if (onlyKnownTabs) return saved === 'todo' || saved === 'shopping' ? saved : 'packing';
     return (saved as ListsSubTab) || 'packing';
   });
   useEffect(() => {

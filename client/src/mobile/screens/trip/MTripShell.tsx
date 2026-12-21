@@ -764,6 +764,7 @@ export default function MTripShell({
             {([
               { value: 'packing' as const, label: t('todo.subtab.packing') },
               { value: 'todo' as const, label: t('todo.subtab.todo') },
+              { value: 'shopping' as const, label: t('todo.subtab.shopping') },
             ]).map(seg => (
               <button
                 key={seg.value}

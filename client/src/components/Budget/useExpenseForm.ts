@@ -31,6 +31,10 @@ import { useExpenseFx } from './expenseFx';
 import { linkableReceiptFiles, receiptOfFile } from './receiptLinks';
 import { saveWithReceipts } from './receiptUploads';
 import { usePercentSplit } from './usePercentSplit';
+import type { BudgetCreateItemRequest } from '@trek/shared';
+
+/** An owner may create the expense and its record link in one transaction. */
+export type ExpenseCreator = (data: BudgetCreateItemRequest) => Promise<unknown>;
 
 export type ExpenseSplitMode = 'equally' | 'custom' | 'ticket';
 
@@ -55,6 +59,7 @@ export function useExpenseForm({
   editing,
   prefill,
   onSaved,
+  createExpense,
   oneSaveAtATime = false,
   keepSavingOnSuccess = false,
 }: {
@@ -65,6 +70,7 @@ export function useExpenseForm({
   editing: BudgetItem | null;
   prefill?: ExpensePrefill;
   onSaved: () => void;
+  createExpense?: ExpenseCreator;
   oneSaveAtATime?: boolean;
   keepSavingOnSuccess?: boolean;
 }) {
@@ -438,7 +444,8 @@ export function useExpenseForm({
       // The receipts listed (saved or linked from the trip's files) and the new uploads.
       await saveWithReceipts(tripId, pendingReceiptFiles, editing ? editing.id : null, (ids) => {
         const withReceipts = { ...data, receipt_file_ids: [...receipts.map((r) => r.id), ...ids] };
-        return editing ? updateBudgetItem(tripId, editing.id, withReceipts) : addBudgetItem(tripId, withReceipts);
+        return editing ? updateBudgetItem(tripId, editing.id, withReceipts)
+          : createExpense ? createExpense(withReceipts) : addBudgetItem(tripId, withReceipts);
       });
       // Only cleared once the save went through, so a retry after a failure
       // does not upload a second copy of every file.
@@ -448,7 +455,9 @@ export function useExpenseForm({
       // A receipt the rollback could not remove is still on the trip, and the
       // user is the only one who can clear it out of the Files tab.
       const stuck = (err as { stuckReceiptIds?: number[] })?.stuckReceiptIds;
-      toast.error(stuck?.length ? t('costs.receiptLeftBehind', { count: stuck.length }) : t('common.unknownError'));
+      const failure = err as { response?: { data?: { error?: string } }; message?: string };
+      toast.error(stuck?.length ? t('costs.receiptLeftBehind', { count: stuck.length })
+        : createExpense ? failure.response?.data?.error ?? failure.message ?? t('common.unknownError') : t('common.unknownError'));
       if (keepSavingOnSuccess) setSaving(false);
     } finally {
       setUploadingReceipt(false);

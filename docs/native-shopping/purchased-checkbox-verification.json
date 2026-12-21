@@ -1,0 +1,106 @@
+{
+  "preview": "http://localhost:3080",
+  "results": [
+    {
+      "mode": "desktop-light",
+      "layout": {
+        "quantityWidth": 207.65625,
+        "sameRow": true
+      },
+      "size": 18,
+      "touchHeight": 44,
+      "unchecked": {
+        "border": "rgb(221, 221, 221)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "5px"
+      },
+      "checked": {
+        "border": "rgb(16, 16, 19)",
+        "background": "rgb(16, 16, 19)",
+        "color": "rgb(255, 255, 255)",
+        "radius": "5px"
+      },
+      "keyboardFocus": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(16, 16, 19) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "cancel": "PASS",
+      "save": "PASS",
+      "busy": "PASS",
+      "undo": "PASS"
+    },
+    {
+      "mode": "desktop-dark",
+      "layout": {
+        "quantityWidth": 207.65625,
+        "sameRow": true
+      },
+      "size": 18,
+      "touchHeight": 44,
+      "unchecked": {
+        "border": "rgb(57, 57, 57)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "5px"
+      },
+      "checked": {
+        "border": "rgb(245, 245, 245)",
+        "background": "rgb(245, 245, 245)",
+        "color": "rgb(9, 9, 11)",
+        "radius": "5px"
+      },
+      "keyboardFocus": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(245, 245, 245) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "cancel": "PASS",
+      "save": "PASS",
+      "busy": "PASS",
+      "undo": "PASS"
+    },
+    {
+      "mode": "phone-light",
+      "layout": {
+        "quantityWidth": 182.65625,
+        "sameRow": true
+      },
+      "size": 22,
+      "touchHeight": 44,
+      "unchecked": {
+        "border": "rgba(16, 16, 19, 0.55)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "7px"
+      },
+      "checked": {
+        "border": "rgb(16, 16, 19)",
+        "background": "rgb(16, 16, 19)",
+        "color": "rgb(255, 255, 255)",
+        "radius": "7px"
+      },
+      "keyboardFocus": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(16, 16, 19) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "cancel": "PASS",
+      "save": "PASS",
+      "busy": "PASS",
+      "undo": "PASS"
+    },
+    {
+      "mode": "phone-dark",
+      "layout": {
+        "quantityWidth": 182.65625,
+        "sameRow": true
+      },
+      "size": 22,
+      "touchHeight": 44,
+      "unchecked": {
+        "border": "rgba(255, 255, 255, 0.4)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "7px"
+      },
+      "checked": {
+        "border": "rgb(245, 245, 247)",
+        "background": "rgb(245, 245, 247)",
+        "color": "rgb(16, 16, 19)",
+        "radius": "7px"
+      },
+      "keyboardFocus": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(245, 245, 247) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "cancel": "PASS",
+      "save": "PASS",
+      "busy": "PASS",
+      "undo": "PASS"
+    }
+  ],
+  "demoPreserved": true
+}

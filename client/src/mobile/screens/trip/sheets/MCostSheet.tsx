@@ -15,7 +15,7 @@ import { SPLIT_COLORS } from '../../../../components/Budget/BudgetPanel.constant
 import { COST_CATEGORY_LIST, catMeta } from '../../../../components/Budget/costsCategories'
 import { NOTE_MAX } from '../../../../components/Budget/CostsPanel.helpers'
 import type { ExpensePrefill } from '../../../../components/Budget/CostsPanel'
-import { useExpenseForm } from '../../../../components/Budget/useExpenseForm'
+import { useExpenseForm, type ExpenseCreator } from '../../../../components/Budget/useExpenseForm'
 import type { CustomSplitUnit } from '../../../../components/Budget/usePercentSplit'
 import GuestBadge from '../../../../components/shared/GuestBadge'
 import type { TripMember } from '../../../../components/Budget/BudgetPanelMemberChips'
@@ -31,6 +31,8 @@ export interface MCostSheetProps {
   prefill?: ExpensePrefill
   onClose: () => void
   onSaved: () => void
+  createExpense?: ExpenseCreator
+  fixedCurrency?: boolean
 }
 
 // Nested surfaces for the split/payer rows on the opaque sheet: the row sits on
@@ -53,7 +55,7 @@ const SPLIT_MODES = [
  * multi-currency with live conversion, single/multi payer, and the Equally /
  * Custom / Ticket splits.
  */
-export default function MCostSheet({ tripId, base, people, me, editing, prefill, onClose, onSaved }: MCostSheetProps) {
+export default function MCostSheet({ tripId, base, people, me, editing, prefill, onClose, onSaved, createExpense, fixedCurrency = false }: MCostSheetProps) {
   const { t, locale } = useTranslation()
   const toast = useToast()
   const { deleteBudgetItem } = useTripStore()
@@ -69,7 +71,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
     receipts, pendingReceiptFiles, uploadingReceipt, handleReceiptFileSelect, handleRemoveReceipt, handleRemovePendingReceipt,
     linkableFiles, handleLinkReceipt,
     previewReceipts, setPreviewReceipts, valid, saving, save,
-  } = useExpenseForm({ tripId, base, people, me, editing, prefill, onSaved, oneSaveAtATime: true, keepSavingOnSuccess: true })
+  } = useExpenseForm({ tripId, base, people, me, editing, prefill, onSaved, createExpense, oneSaveAtATime: true, keepSavingOnSuccess: true })
 
   // Internal open flag so the exit animation still plays even though the parent
   // unmounts us on close.
@@ -178,14 +180,14 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
           <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
             <div className="min-w-0">
               <Eyebrow className="mb-[5px] uppercase">{t('costs.currency')}</Eyebrow>
-              <CustomSelect
+              {fixedCurrency ? <input readOnly aria-label={t('costs.currency')} value={currency} className={FIELD_CLS} /> : <CustomSelect
                 value={currency}
                 onChange={v => setCurrency(String(v))}
                 searchable
                 size="sm"
                 options={currencyChoices}
                 style={{ width: '100%' }}
-              />
+              />}
             </div>
             <div className="min-w-0">
               <Eyebrow className="mb-[5px] uppercase">{t('costs.day')}</Eyebrow>

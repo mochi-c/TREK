@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react'
 import { Plus, Pencil, Receipt, Trash2, Link2Off } from 'lucide-react'
 import { useTripStore } from '../../store/tripStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useTranslation } from '../../i18n'
 import CustomSelect from '../shared/CustomSelect'
-import { Tooltip } from '../shared/Tooltip'
+import { LinkedRecordAction, LinkedRecordRow } from '../shared/LinkedRecordRow'
 import { fs } from '../shared/DialogShell'
 import { CardHead } from '../shared/dialogParts'
 import { formatMoney } from '../../utils/formatters'
@@ -26,12 +25,13 @@ import type { BudgetItem } from '../../types'
  * Exactly one of reservationId / placeId is set — they are the two sides of the
  * same link, and the block behaves identically on both.
  */
-export function BookingCostsSection({ reservationId, placeId = null, hintKey = 'reservations.createExpenseHint', pendingExpense, onCreate, onEdit, onRemove, customTooltips = false, whiteButtons = false }: {
+type BookingCostsProps = {
   reservationId: number | null
   /** Set instead of reservationId when the block sits in the place form (#1298). */
   placeId?: number | null
   /** The create button's hint: what gets saved before the editor opens, "the booking" or "the place". */
   hintKey?: string
+  hintText?: string
   /** A cost parsed from an import that will be linked on save — previewed before the booking exists. */
   pendingExpense?: { total_price: number; currency?: string | null; category: string } | null
   onCreate: () => void
@@ -44,6 +44,27 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
    * of the dialog frame's secondary buttons, instead of the grey fill.
    */
   whiteButtons?: boolean
+}
+
+export type ExpenseLinks = {
+  targetId: number | null
+  linked: BudgetItem[]
+  unlinked: BudgetItem[]
+  link: (item: BudgetItem) => Promise<unknown>
+  unlink: (item: BudgetItem) => Promise<unknown>
+}
+
+export function BookingCostsSection({ reservationId, placeId = null, ...props }: BookingCostsProps) {
+  const links = useExpenseLinks(reservationId, placeId)
+  return <LinkedCostsSection {...props} links={links} />
+}
+
+/** Shared native expense UI; each record type owns only its link persistence. */
+export function LinkedCostsSection({ links, hintKey = 'reservations.createExpenseHint', hintText, pendingExpense, onCreate, onEdit, onRemove, customTooltips = false, whiteButtons = false, actionsDisabled = false, createDisabled = false, linkDisabled = false }: Omit<BookingCostsProps, 'reservationId' | 'placeId'> & {
+  links: ExpenseLinks
+  actionsDisabled?: boolean
+  createDisabled?: boolean
+  linkDisabled?: boolean
 }) {
   const { t, locale } = useTranslation()
   const tripCurrency = useTripStore(s => s.trip?.currency)
@@ -53,25 +74,10 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
   // currency is in the trip's own (#2525), which is how Costs reads it; labelling
   // it with the display currency turned a 120 EUR deposit into $120.00.
   const ownCurrency = (currency: string | null | undefined) => currency || tripCurrency || base
-  const { targetId, linked, unlinked, link, unlink } = useExpenseLinks(reservationId, placeId)
+  const { targetId, linked, unlinked, link, unlink } = links
 
   const rowCls = whiteButtons ? 'bg-surface-card border border-edge-faint' : 'bg-surface-secondary border border-edge'
   const rowStyle = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10 } as const
-  // White, the row's buttons trade the border for the hairline ring and shadow of
-  // the create button under them; the border stays, transparent, to keep their size.
-  const iconButton = whiteButtons
-    ? 'border border-transparent bg-surface-card text-content-muted shadow-sm ring-1 ring-edge-faint transition-colors hover:bg-surface-hover hover:text-content'
-    : 'text-content-muted border border-edge bg-surface-card transition-colors hover:bg-surface-tertiary hover:text-content'
-  const deleteButton = whiteButtons
-    ? 'border border-transparent bg-surface-card text-content-muted shadow-sm ring-1 ring-edge-faint transition-colors hover:bg-danger-soft hover:text-danger'
-    : 'text-content-muted border border-edge bg-surface-card transition-colors hover:bg-danger-soft hover:text-danger'
-  const iconButtonStyle = { display: 'inline-flex', padding: 7, borderRadius: 8, cursor: 'pointer' } as const
-  const rowButton = (label: string, className: string, onClick: () => void, icon: ReactNode) => {
-    const button = (
-      <button type="button" onClick={onClick} title={customTooltips ? undefined : label} aria-label={label} className={className} style={iconButtonStyle}>{icon}</button>
-    )
-    return customTooltips ? <Tooltip label={label}>{button}</Tooltip> : button
-  }
 
   // Import review (booking not saved yet): preview the parsed cost that will be linked on save.
   // The save adds it itself and opens no editor, so the line under it says so, not the
@@ -104,24 +110,22 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
             const meta = catMeta(item.category)
             const Icon = meta.Icon
             return (
-              <div key={item.id} className={rowCls} style={rowStyle}>
-                <span style={{ width: 26, height: 26, borderRadius: 7, display: 'grid', placeItems: 'center', background: meta.color + '22', color: meta.color, flexShrink: 0 }}><Icon size={14} /></span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="text-content" style={{ ...fs(14, 'body'), fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
-                  <div className="text-content-faint" style={fs(12, 'body')}>{t(meta.labelKey)}</div>
-                </div>
-                <span className="text-content" style={{ ...fs(14, 'body'), fontWeight: 700, flexShrink: 0 }}>{formatMoney(item.total_price, ownCurrency(item.currency), locale)}</span>
-                {rowButton(t('common.edit'), iconButton, () => onEdit(item), <Pencil size={13} />)}
-                {rowButton(t('reservations.unlinkExpense'), iconButton, () => void unlink(item), <Link2Off size={13} />)}
-                {rowButton(t('reservations.removeExpense'), deleteButton, () => onRemove(item), <Trash2 size={13} />)}
-              </div>
+              <LinkedRecordRow key={item.id} name={item.name} detail={t(meta.labelKey)} icon={<Icon size={14} />}
+                color={meta.color} amount={formatMoney(item.total_price, ownCurrency(item.currency), locale)} whiteButtons={whiteButtons}>
+                <LinkedRecordAction label={t('common.edit')} icon={<Pencil size={13} />} onClick={() => onEdit(item)}
+                  disabled={actionsDisabled} whiteButtons={whiteButtons} customTooltips={customTooltips} />
+                <LinkedRecordAction label={t('reservations.unlinkExpense')} icon={<Link2Off size={13} />} onClick={() => void unlink(item)}
+                  disabled={actionsDisabled} whiteButtons={whiteButtons} customTooltips={customTooltips} />
+                <LinkedRecordAction label={t('reservations.removeExpense')} icon={<Trash2 size={13} />} onClick={() => onRemove(item)}
+                  disabled={actionsDisabled} whiteButtons={whiteButtons} customTooltips={customTooltips} danger />
+              </LinkedRecordRow>
             )
           })}
         </div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: targetId ? '1fr 1fr' : '1fr', gap: 8 }}>
-        <button type="button" onClick={onCreate}
+        <button type="button" onClick={onCreate} disabled={actionsDisabled || createDisabled}
           className={whiteButtons
             // The transparent border keeps it the height of the bordered select beside it.
             ? 'border border-transparent bg-surface-card text-content shadow-sm ring-1 ring-edge-faint transition-colors hover:bg-surface-hover'
@@ -150,12 +154,12 @@ export function BookingCostsSection({ reservationId, placeId = null, hintKey = '
               }
             })}
             searchable
-            disabled={unlinked.length === 0}
+            disabled={actionsDisabled || linkDisabled || unlinked.length === 0}
           />
         )}
       </div>
       {linked.length === 0 && (
-        <div className="text-content-faint" style={{ ...fs(11), marginTop: 6 }}>{t(hintKey)}</div>
+        <div className="text-content-faint" style={{ ...fs(11), marginTop: 6 }}>{hintText ?? t(hintKey)}</div>
       )}
     </div>
   )

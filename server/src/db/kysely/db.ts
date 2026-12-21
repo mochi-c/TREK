@@ -134,6 +134,8 @@ import type { SchoolHolidayPeriodsTable } from './SchoolHolidayPeriods.table';
 import type { SchoolHolidayRegionsTable } from './SchoolHolidayRegions.table';
 import type { SettingsTable } from './Settings.table';
 import type { ShareTokensTable } from './ShareTokens.table';
+import type { ShoppingItemsTable } from './ShoppingItems.table';
+import type { ShoppingListsTable } from './ShoppingLists.table';
 import type { StorageReclaimMarksTable } from './StorageReclaimMarks.table';
 import type { StorageReleaseQueueTable } from './StorageReleaseQueue.table';
 import type { TagsTable } from './Tags.table';
@@ -325,6 +327,8 @@ export interface DB {
   school_holiday_regions: SchoolHolidayRegionsTable;
   settings: SettingsTable;
   share_tokens: ShareTokensTable;
+  shopping_items: ShoppingItemsTable;
+  shopping_lists: ShoppingListsTable;
   storage_reclaim_marks: StorageReclaimMarksTable;
   storage_release_queue: StorageReleaseQueueTable;
   tags: TagsTable;

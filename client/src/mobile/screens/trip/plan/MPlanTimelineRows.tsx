@@ -27,6 +27,7 @@ import { useTripStore } from '../../../../store/tripStore'
 import { MPlanFlightLine } from '../MFlightLiveStrip'
 import MIconBtn from '../../../components/MIconBtn'
 import MItineraryBookingCard, { ITINERARY_TIME_CHIP as TIME_CHIP } from '../MItineraryBookingCard'
+import { ShoppingPlaceSummary } from '../../../../components/Shopping/ShoppingPlaceSection'
 
 /**
  * The five row types of the mobile day timeline (place / manual transport /
@@ -198,6 +199,7 @@ export function PlaceRow({ assignment, stopNumber, fullPlace, tour, linkedReserv
             <span dir="auto" className="line-clamp-2 min-w-0 text-body font-semibold leading-5">{place?.name}</span>
             {time && !tour && <span dir="ltr" className={`${TIME_CHIP} tabular-nums text-m-ink`}>{time}</span>}
           </div>
+          <ShoppingPlaceSummary placeId={assignment.place_id} mobile />
           {tour && <div className="mt-[2px]"><TourDayRowFacts tour={tour} assignmentId={assignment.id} mobile /></div>}
           {tour && time && (
             <span className={`mt-1 inline-block ${TIME_CHIP}`}>

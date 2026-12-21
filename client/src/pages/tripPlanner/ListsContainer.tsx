@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
-import { PackageCheck, ListTodo, ListPlus, Plus } from 'lucide-react'
+import { PackageCheck, ListTodo, ListPlus, Plus, ShoppingBag } from 'lucide-react'
+import ShoppingListPanel from '../../components/Shopping/ShoppingListPanel'
+import { useShopping, useShoppingText } from '../../components/Shopping/useShopping'
 import PackingListsMenu from '../../components/Packing/PackingListsMenu'
 import { usePackingSortPreference } from '../../components/Packing/usePackingListPanel'
 import { packingProgress, packingViewItems } from '../../components/Packing/packingListModel'
@@ -18,6 +20,7 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
   const [addCategorySignal, setAddCategorySignal] = useState(0)
   const [saveTemplateSignal, setSaveTemplateSignal] = useState(0)
   const [addTodoSignal, setAddTodoSignal] = useState(0)
+  const [addShoppingSignal, setAddShoppingSignal] = useState(0)
   const [packingView, setPackingView] = useState<'common' | 'personal'>('common')
   // The Lists menu sets these; the panel below reads them.
   const [packingSort, setPackingSort] = usePackingSortPreference()
@@ -29,15 +32,18 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
   const isAdmin = useAuthStore(s => s.user?.role === 'admin')
   const trip = useTripStore(s => s.trip)
   const canEditPacking = useCanDo()('packing_edit', trip)
+  const shopping = useShopping(tripId)
+  const { text: shoppingText } = useShoppingText()
 
   const tabs = [
     { id: 'packing' as const, label: t('todo.subtab.packing'), icon: PackageCheck, count: packingItems.length },
     { id: 'todo' as const, label: t('todo.subtab.todo'), icon: ListTodo, count: todoItems.length },
+    { id: 'shopping' as const, label: t('todo.subtab.shopping'), icon: ShoppingBag, count: shopping.items.length },
   ]
 
   // The to-do view fills what is left under the bar, so its list and detail pane
   // scroll inside the screen and the pane's buttons stay in sight.
-  const fill = subTab === 'todo'
+  const fill = subTab === 'todo' || subTab === 'shopping'
   return (
     <div style={fill ? { display: 'flex', flexDirection: 'column', height: '100%' } : undefined}>
       <div style={{ padding: '24px 28px 0', flexShrink: 0 }} className="max-md:!px-4 max-md:!pt-4">
@@ -104,8 +110,8 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
               </div>
             )
           })()}
-          {subTab === 'todo' && (
-            <button type="button" onClick={() => setAddTodoSignal(s => s + 1)}
+          {(subTab === 'todo' || (subTab === 'shopping' && shopping.canEdit)) && (
+            <button type="button" onClick={() => subTab === 'shopping' ? setAddShoppingSignal(s => s + 1) : setAddTodoSignal(s => s + 1)}
               className="hover:opacity-[0.88] bg-accent text-accent-text"
               style={{
                 appearance: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
@@ -116,7 +122,7 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
               }}
             >
               <Plus size={14} strokeWidth={2.5} />
-              <span className="hidden sm:inline">{t('todo.addItem')}</span>
+              <span className="hidden sm:inline">{subTab === 'shopping' ? shoppingText('addShopping') : t('todo.addItem')}</span>
             </button>
           )}
         </div>
@@ -133,6 +139,7 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
             <TodoListPanel tripId={tripId} items={todoItems} addItemSignal={addTodoSignal} />
           </LazyPanel>
         )}
+        {subTab === 'shopping' && <ShoppingListPanel tripId={tripId} addItemSignal={addShoppingSignal} inlineAdd={false} />}
       </div>
     </div>
   )

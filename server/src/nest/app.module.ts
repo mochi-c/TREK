@@ -113,6 +113,7 @@ import { StorageModule } from './storage/storage.module';
 import { SystemNoticesModule } from './system-notices/system-notices.module';
 import { TagsModule } from './tags/tags.module';
 import { TodoModule } from './todo/todo.module';
+import { ShoppingModule } from './shopping/shopping.module';
 import { ToursModule } from './tours/tours.module';
 import { TransitModule } from './transit/transit.module';
 import { TripCollectionsModule } from './trip-collections/trip-collections.module';
@@ -185,6 +186,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
     SchoolHolidaysModule,
     PackingModule,
     TodoModule,
+    ShoppingModule,
     BudgetModule,
     ReservationsModule,
     DaysModule,

@@ -10,6 +10,7 @@ import type {
   TourVisit,
   TourWaypoint,
   TripAddon,
+  ShoppingState,
 } from '@trek/shared';
 import Dexie, { type Table } from 'dexie';
 import type {
@@ -385,6 +386,7 @@ export class TrekOfflineDb extends Dexie {
   places!: Table<Place, number>;
   packingItems!: Table<PackingItem, number>;
   todoItems!: Table<TodoItem, number>;
+  shoppingStates!: Table<{ tripId: number; state: ShoppingState }, number>;
   budgetItems!: Table<BudgetItem, number>;
   reservations!: Table<Reservation, number>;
   tripFiles!: Table<TripFile, number>;
@@ -533,6 +535,7 @@ export class TrekOfflineDb extends Dexie {
     // an offline cold start shows the user's map instead of the defaults. A new
     // table: nothing an install already holds is touched.
     this.version(18).stores({ accountSettings: 'key' });
+    this.version(19).stores({ shoppingStates: 'tripId' });
   }
 }
 

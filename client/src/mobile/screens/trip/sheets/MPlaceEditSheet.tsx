@@ -19,6 +19,7 @@ import { bookingDayLabel } from '../../../../components/Planner/transportDetailM
 import { AMOUNT_FIELD_CLS, Eyebrow, FIELD_CLS, FormSheetBody, FormSheetDisclosure, FormSheetFooter, FormSheetHeader, FormSheetSection } from './PlSheetChrome'
 import { useTripAddonEnabled } from '../../../../store/tripAddonsStore'
 import type { BookingExpenseRequest } from '../../../../components/Planner/BookingCostsSection.types'
+import { ShoppingPlaceSection } from '../../../../components/Shopping/ShoppingPlaceSection'
 import PlPlaceSearch, { type PlSearchPick } from './PlPlaceSearch'
 import PlCategoryPicker from './PlCategoryPicker'
 import { PlTagPicker } from './PlTags'
@@ -363,6 +364,8 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
             />
           )}
         </FormSheetSection>
+
+        {sheetPlace && <ShoppingPlaceSection tripId={planner.tripId} placeId={sheetPlace.id} mobile />}
 
         <FormSheetDisclosure label={t('roadtrip.stop.moreDetails')} open={detailsOpen} onOpenChange={setDetailsOpen}>
           <PlTagPicker tags={tagField} t={t} />

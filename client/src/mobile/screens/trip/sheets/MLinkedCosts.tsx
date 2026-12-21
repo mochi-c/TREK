@@ -7,10 +7,11 @@ import { useToast } from '../../../../components/shared/Toast'
 import { formatMoney } from '../../../../utils/formatters'
 import { catMeta } from '../../../../components/Budget/costsCategories'
 import { useExpenseLinks } from '../../../../components/Planner/useRecordLinks'
+import type { ExpenseLinks } from '../../../../components/Planner/BookingCostsSection'
 import type { BudgetItem } from '../../../../types'
 import { AddFieldButton, FormSheetSection } from './PlSheetChrome'
+import { LinkedRecordAction, LinkedRecordRow } from '../../../../components/shared/LinkedRecordRow'
 
-const ROW_ICON_BTN_CLS = 'flex h-8 w-8 flex-none items-center justify-center rounded-full text-m-faint active:bg-[color:var(--m-ic)]'
 // Past this many the list gets a search field, a trip can collect a lot of expenses.
 const SEARCH_FROM = 6
 
@@ -19,6 +20,7 @@ interface MLinkedCostsProps {
   placeId?: number | null
   /** "The booking" or "the place" is saved before the editor opens. */
   hintKey: string
+  hintText?: string
   createDisabled: boolean
   onCreate: () => void
   onEdit: (item: BudgetItem) => void
@@ -32,23 +34,34 @@ interface MLinkedCostsProps {
  * through useExpenseLinks.
  */
 export default function MLinkedCosts({ reservationId = null, placeId = null, hintKey, createDisabled, onCreate, onEdit }: MLinkedCostsProps) {
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
   const toast = useToast()
   const tripId = useTripStore(s => s.trip?.id)
-  const tripCurrency = useTripStore(s => s.trip?.currency)
   const deleteBudgetItem = useTripStore(s => s.deleteBudgetItem)
+  const links = useExpenseLinks(reservationId, placeId)
+  const remove = async (item: BudgetItem) => {
+    if (!tripId) return
+    try { await deleteBudgetItem(tripId, item.id) } catch { toast.error(t('common.unknownError')) }
+  }
+  return <MLinkedCostsView links={links} hintKey={hintKey} createDisabled={createDisabled} onCreate={onCreate} onEdit={onEdit} onRemove={remove} />
+}
+
+export function MLinkedCostsView({ links, hintKey, hintText, createDisabled, onCreate, onEdit, onRemove, actionsDisabled = false, linkDisabled = false }: Omit<MLinkedCostsProps, 'reservationId' | 'placeId'> & {
+  links: ExpenseLinks
+  onRemove: (item: BudgetItem) => void | Promise<unknown>
+  actionsDisabled?: boolean
+  linkDisabled?: boolean
+}) {
+  const { t, locale } = useTranslation()
+  const tripCurrency = useTripStore(s => s.trip?.currency)
   const displayCurrency = useSettingsStore(s => s.settings.default_currency)
   const base = (displayCurrency || tripCurrency || 'EUR').toUpperCase()
-  const { targetId, linked, unlinked, link, unlink } = useExpenseLinks(reservationId, placeId)
+  const { targetId, linked, unlinked, link, unlink } = links
   const [picking, setPicking] = useState(false)
   const [query, setQuery] = useState('')
 
   // In the expense's own currency; one saved without a currency is in the trip's (#2525).
   const money = (item: BudgetItem) => formatMoney(item.total_price, item.currency || tripCurrency || base, locale)
-  const remove = async (item: BudgetItem) => {
-    if (!tripId) return
-    try { await deleteBudgetItem(tripId, item.id) } catch { toast.error(t('common.unknownError')) }
-  }
   const needle = query.trim().toLowerCase()
   const offered = needle ? unlinked.filter(i => i.name.toLowerCase().includes(needle)) : unlinked
 
@@ -60,38 +73,27 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
             const meta = catMeta(item.category)
             const Icon = meta.Icon
             return (
-              <div key={item.id} className="flex items-center gap-1 rounded-[13px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] py-[5px] ps-[10px] pe-1">
-                <button type="button" onClick={() => onEdit(item)} aria-label={t('common.edit')} className="flex min-w-0 flex-1 items-center gap-[10px] py-[3px] text-start">
-                  <span className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-[9px]" style={{ background: `${meta.color}22`, color: meta.color }}>
-                    <Icon size={15} strokeWidth={2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span dir="auto" className="block truncate text-[0.8125rem] font-semibold text-m-ink">{item.name}</span>
-                    <span className="block truncate font-geist text-[0.65625rem] text-m-faint">{t(meta.labelKey)}</span>
-                  </span>
-                  <span className="flex-none font-geist text-[0.8125rem] font-semibold tabular-nums text-m-ink">{money(item)}</span>
-                </button>
-                <button type="button" onClick={() => void unlink(item)} aria-label={t('reservations.unlinkExpense')} title={t('reservations.unlinkExpense')} className={ROW_ICON_BTN_CLS}>
-                  <Link2Off size={14} strokeWidth={2} />
-                </button>
-                <button type="button" onClick={() => void remove(item)} aria-label={t('reservations.removeExpense')} title={t('reservations.removeExpense')} className={`${ROW_ICON_BTN_CLS} active:text-[color:var(--m-st-danger)]`}>
-                  <Trash2 size={14} strokeWidth={2} />
-                </button>
-              </div>
+              <LinkedRecordRow key={item.id} mobile name={item.name} detail={t(meta.labelKey)} icon={<Icon size={15} strokeWidth={2} />}
+                color={meta.color} amount={money(item)} onEdit={() => onEdit(item)} editLabel={t('common.edit')} disabled={actionsDisabled}>
+                <LinkedRecordAction mobile label={t('reservations.unlinkExpense')} icon={<Link2Off size={14} strokeWidth={2} />}
+                  onClick={() => void unlink(item)} disabled={actionsDisabled} />
+                <LinkedRecordAction mobile label={t('reservations.removeExpense')} icon={<Trash2 size={14} strokeWidth={2} />}
+                  onClick={() => void onRemove(item)} disabled={actionsDisabled} danger />
+              </LinkedRecordRow>
             )
           })}
         </div>
       )}
 
       <div className={`grid gap-2 ${targetId ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        <AddFieldButton icon={Receipt} label={t('common.create')} ariaLabel={t('reservations.createExpense')} onClick={onCreate} disabled={createDisabled} />
+        <AddFieldButton icon={Receipt} label={t('common.create')} ariaLabel={t('reservations.createExpense')} onClick={onCreate} disabled={actionsDisabled || createDisabled} />
         {/* Linking needs the record to exist, so it waits for the first save. */}
         {targetId !== null && (
-          <AddFieldButton icon={Link2} label={t('files.link')} onClick={() => setPicking(v => !v)} pressed={picking} ariaExpanded={picking} />
+          <AddFieldButton icon={Link2} label={t('files.link')} disabled={actionsDisabled || linkDisabled} onClick={() => setPicking(v => !v)} pressed={picking} ariaExpanded={picking} />
         )}
       </div>
 
-      {picking && targetId !== null && (
+      {picking && targetId !== null && !actionsDisabled && !linkDisabled && (
         <div className="mt-2 rounded-[13px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-1">
           {unlinked.length >= SEARCH_FROM && (
             <div className="mx-1 mb-1 mt-1 flex items-center gap-2 rounded-[10px] bg-[color:var(--m-ic)] px-[10px] py-[7px] trek-field-focus">
@@ -123,7 +125,7 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
         </div>
       )}
 
-      {linked.length === 0 && <p className="mt-2 text-caption leading-snug text-m-muted">{t(hintKey)}</p>}
+      {linked.length === 0 && <p className="mt-2 text-caption leading-snug text-m-muted">{hintText ?? t(hintKey)}</p>}
     </FormSheetSection>
   )
 }

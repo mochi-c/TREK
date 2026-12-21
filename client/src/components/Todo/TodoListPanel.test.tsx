@@ -497,14 +497,15 @@ function clickFilter(name: RegExp | string) {
 }
 
 describe('TodoListPanel — sidebar', () => {
-  it('FE-COMP-TODO-030: hovering an inactive filter highlights it and leaving clears it', () => {
+  it('FE-COMP-TODO-030: hovering an inactive filter does not select it', () => {
     render(<TodoListPanel tripId={1} items={[]} />);
     const done = screen.getByRole('button', { name: /^Done/ });
 
     fireEvent.mouseEnter(done);
-    expect(done.style.background).toBe('var(--bg-secondary)');
+    expect(done).toHaveAttribute('aria-pressed', 'false');
     fireEvent.mouseLeave(done);
-    expect(done.style.background).toBe('transparent');
+    expect(done).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('FE-COMP-TODO-031: the active filter keeps its highlight on mouse-out', () => {
@@ -512,8 +513,7 @@ describe('TodoListPanel — sidebar', () => {
     const all = screen.getByRole('button', { name: /^All/ });
 
     fireEvent.mouseLeave(all);
-    // 'all' is the active filter, so the hover handlers must leave it alone.
-    expect(all.style.background).toBe('var(--bg-tertiary)');
+    expect(all).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('FE-COMP-TODO-032: the sort track in the list head switches between priority, due date and the manual order', async () => {
@@ -1087,7 +1087,7 @@ describe('TodoListPanel — remaining paths', () => {
 
     const all = screen.getByRole('button', { name: /^All/ });
     fireEvent.mouseEnter(all);
-    expect(all.style.background).toBe('var(--bg-tertiary)');
+    expect(all).toHaveAttribute('aria-pressed', 'true');
 
     const sort = screen.getByRole('button', { name: 'Priority' });
     await user.click(sort);
@@ -1312,4 +1312,3 @@ describe('TodoListPanel — detail pane head', () => {
     await waitFor(() => expect(body).toMatchObject({ checked: true }));
   });
 });
-

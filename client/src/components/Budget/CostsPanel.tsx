@@ -23,7 +23,7 @@ import { useCostsLedger } from './useCostsLedger'
 import { useExpenseLinks } from './useExpenseLinks'
 import { SettlementModal } from './SettlementModal'
 import type { CustomSplitUnit } from './usePercentSplit'
-import { useExpenseForm } from './useExpenseForm'
+import { useExpenseForm, type ExpenseCreator } from './useExpenseForm'
 import { ReceiptPreviewModal } from './ReceiptPreviewModal'
 import { ExpenseReceiptsSection } from './ExpenseReceiptsSection'
 import { useExpenseDeleteConfirm } from './useExpenseDeleteConfirm'
@@ -980,8 +980,9 @@ export interface ExpensePrefill {
   receiptFiles?: File[]
 }
 
-export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClose, onSaved }: {
-  tripId: number; base: string; people: TripMember[]; me: number; editing: BudgetItem | null; prefill?: ExpensePrefill; onClose: () => void; onSaved: () => void
+export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClose, onSaved, createExpense, fixedCurrency = false, front = false }: {
+  tripId: number; base: string; people: TripMember[]; me: number; editing: BudgetItem | null; prefill?: ExpensePrefill; onClose: () => void; onSaved: () => void;
+  createExpense?: ExpenseCreator; fixedCurrency?: boolean; front?: boolean
 }) {
   const { t, locale } = useTranslation()
   const isMobile = useIsMobile()
@@ -996,7 +997,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
     currencyChoices, setCat, setCurrency, setDay, setName, setNote, setPayerId, showSplit, splitUnits: units,
     setPreviewReceipts: setModalPreviewReceipts, setSplitMode, splitMode, splitShortfall, splitSum, sym, ticketInfo,
     ticketItems, toggleParticipant, togglePayer, total, totalNum, tripCur, uploadingReceipt, valid,
-  } = useExpenseForm({ tripId, base, people, me, editing, prefill, onSaved })
+  } = useExpenseForm({ tripId, base, people, me, editing, prefill, onSaved, createExpense, oneSaveAtATime: !!createExpense })
 
   // A custom split typed as percentages (#1709) or shares (#1165), each field showing its amount.
   const inUnits = splitMode === 'custom' && units.unit !== 'amount'
@@ -1274,6 +1275,7 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
     <>
       <DialogShell
         onClose={onClose}
+        front={front}
         labelledBy={titleId}
         width="editor"
         blocked={!!modalPreviewReceipts}
@@ -1317,9 +1319,9 @@ export function ExpenseModal({ tripId, base, people, me, editing, prefill, onClo
                 </div>
               </EditorField>
               <EditorField label={t('costs.currency')}>
-                <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
+                {fixedCurrency ? <input readOnly aria-label={t('costs.currency')} value={currency} className={INPUT} /> : <CustomSelect value={currency} onChange={v => setCurrency(String(v))} searchable
                   options={currencyChoices}
-                  style={{ width: '100%' }} />
+                  style={{ width: '100%' }} />}
               </EditorField>
               <EditorField label={t('costs.day')}>
                 <CustomDatePicker value={day} onChange={setDay} style={{ width: '100%' }} />

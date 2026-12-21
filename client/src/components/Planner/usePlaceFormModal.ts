@@ -481,6 +481,7 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
 
   return {
     isOpen,
+    tripId,
     onClose,
     place,
     prefillCoords,

@@ -30,15 +30,20 @@ export default function OfflineBanner(): React.ReactElement | null {
   useEffect(() => {
     let cancelled = false
     async function poll() {
-      const [n, failed, conflicts] = await Promise.all([
-        mutationQueue.pendingCount(),
-        mutationQueue.failedCount(),
-        mutationQueue.conflictCount(),
-      ])
-      if (!cancelled) {
-        setPendingCount(n)
-        setFailedCount(failed)
-        setConflictCount(conflicts)
+      try {
+        const [n, failed, conflicts] = await Promise.all([
+          mutationQueue.pendingCount(),
+          mutationQueue.failedCount(),
+          mutationQueue.conflictCount(),
+        ])
+        if (!cancelled) {
+          setPendingCount(n)
+          setFailedCount(failed)
+          setConflictCount(conflicts)
+        }
+      } catch {
+        // A restored login may replace the anonymous cache while this poll is
+        // reading it. Keep the last counts; the next poll reads the current DB.
       }
     }
     void poll()
