@@ -325,3 +325,4 @@ export * from './ferratas/ferrataGrid';
 // Per-trip addons: GET/PUT /api/trips/:tripId/addons and the tripAddons:changed event.
 export * from './addons/trip-addons.schema';
 export * from './shopping/shopping.schema';
+export * from './guides/guides.schema';

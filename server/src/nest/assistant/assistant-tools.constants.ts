@@ -63,6 +63,8 @@ export const ASSISTANT_SCOPES: readonly string[] = [
   'atlas:write',
   'packing:read',
   'packing:write',
+  'guides:read',
+  'guides:write',
   'todos:read',
   'todos:write',
   'budget:read',

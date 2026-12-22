@@ -11,6 +11,7 @@ import type {
   TourWaypoint,
   TripAddon,
   ShoppingState,
+  GuidesState,
 } from '@trek/shared';
 import Dexie, { type Table } from 'dexie';
 import type {
@@ -387,6 +388,7 @@ export class TrekOfflineDb extends Dexie {
   packingItems!: Table<PackingItem, number>;
   todoItems!: Table<TodoItem, number>;
   shoppingStates!: Table<{ tripId: number; state: ShoppingState }, number>;
+  guidesStates!: Table<{ tripId: number; state: GuidesState }, number>;
   budgetItems!: Table<BudgetItem, number>;
   reservations!: Table<Reservation, number>;
   tripFiles!: Table<TripFile, number>;
@@ -536,6 +538,7 @@ export class TrekOfflineDb extends Dexie {
     // table: nothing an install already holds is touched.
     this.version(18).stores({ accountSettings: 'key' });
     this.version(19).stores({ shoppingStates: 'tripId' });
+    this.version(20).stores({ guidesStates: 'tripId' });
   }
 }
 

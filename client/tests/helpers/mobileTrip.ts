@@ -357,6 +357,8 @@ export function buildShell(overrides: Partial<MTripShellApi> = {}): MTripShellAp
     transportsCompact: false,
     bookingsCompact: false,
     addExpenseSignal: 0,
+    addGuideSignal: 0,
+    importGuideSignal: 0,
     exportCostsCsvSignal: 0,
     uploadFilesSignal: 0,
     openFilesTrashSignal: 0,

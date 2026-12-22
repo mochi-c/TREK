@@ -138,6 +138,8 @@ export interface MTripShellApi {
   bookingsCompact: boolean
   /** Header intent signals — increment-only counters, consumed by the tab panels. */
   addExpenseSignal: number
+  addGuideSignal: number
+  importGuideSignal: number
   exportCostsCsvSignal: number
   uploadFilesSignal: number
   openFilesTrashSignal: number
@@ -251,6 +253,8 @@ export default function MTripShell({
   const [transportsCompact, setTransportsCompact] = useState(false)
   const [bookingsCompact, setBookingsCompact] = useState(false)
   const [addExpenseSignal, setAddExpenseSignal] = useState(0)
+  const [addGuideSignal, setAddGuideSignal] = useState(0)
+  const [importGuideSignal, setImportGuideSignal] = useState(0)
   const [exportCostsCsvSignal, setExportCostsCsvSignal] = useState(0)
   const [uploadFilesSignal, setUploadFilesSignal] = useState(0)
   const [openFilesTrashSignal, setOpenFilesTrashSignal] = useState(0)
@@ -503,7 +507,7 @@ export default function MTripShell({
     sheet, openSheet, closeSheet,
     listsTab, setListsTab, collabTab, setCollabTab,
     transportsCompact, bookingsCompact,
-    addExpenseSignal, exportCostsCsvSignal, uploadFilesSignal, openFilesTrashSignal,
+    addExpenseSignal, addGuideSignal, importGuideSignal, exportCostsCsvSignal, uploadFilesSignal, openFilesTrashSignal,
     openDocSyncSignal,
   }
 
@@ -698,6 +702,13 @@ export default function MTripShell({
               </button>
             ))}
           </GlassSegment>
+        )}
+
+        {trTab === 'guides' && (
+          <HeaderActions phone={ROW_AFTER_BACK} primary={planner.can('guide_edit', trip) && <div className="flex items-center gap-[7px]">
+            <PrimaryPill icon={<Download size={14} />} label={t('guides.importLink')} onClick={() => setImportGuideSignal(s => s + 1)} />
+            <PrimaryPill label={t('guides.add')} onClick={() => setAddGuideSignal(s => s + 1)} />
+          </div>} children={null} />
         )}
 
         {trTab === 'transports' && (

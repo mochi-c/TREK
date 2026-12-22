@@ -23,7 +23,7 @@ export function ShoppingCostsSection({ tripId, shopping, item, list, mobile, bus
   prepareCreate?: () => Promise<ShoppingItem | undefined>;
   onCreate?: () => void;
 }) {
-  const { t, text } = useShoppingText();
+  const { t } = useShoppingText();
   const toast = useToast();
   const enabled = useTripAddonEnabled(tripId, 'budget');
   const permitted = useShoppingExpensePermission(tripId) && shopping.canEdit;
@@ -62,7 +62,7 @@ export function ShoppingCostsSection({ tripId, shopping, item, list, mobile, bus
   if (!enabled) return null;
   const props = {
     links, hintKey: 'reservations.createExpenseHint',
-    hintText: text('saveItemExpenseHint'),
+    showHint: false,
     onCreate: create, onEdit: setEditing,
     onRemove: mobile ? (expense: BudgetItem) => remove(expense.id) : deletion.ask,
     actionsDisabled: !permitted || busy || working,

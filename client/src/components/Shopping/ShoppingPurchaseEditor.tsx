@@ -74,7 +74,6 @@ export function ShoppingPurchaseEditor({ shopping, item, list, mobile, close, on
     {rounding && <p role="status" className={`mt-2 text-caption ${mobile ? 'text-m-muted' : 'text-content-faint'}`}>
       {text('purchaseRounding', { digits, total: money(totalMinor! / scale) })}
     </p>}
-    <p className={`mt-2 text-caption ${mobile ? 'text-m-muted' : 'text-content-faint'}`}>{text('purchaseHint')}</p>
   </>;
   return <ShoppingEditorFrame mobile={mobile} title={text('completePurchase')} close={() => { if (!busy) close(); }}
     busy={busy} saveDisabled={!valid || !shopping.canEdit} state={form} save={() => {

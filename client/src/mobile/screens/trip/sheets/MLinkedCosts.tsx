@@ -21,6 +21,7 @@ interface MLinkedCostsProps {
   /** "The booking" or "the place" is saved before the editor opens. */
   hintKey: string
   hintText?: string
+  showHint?: boolean
   createDisabled: boolean
   onCreate: () => void
   onEdit: (item: BudgetItem) => void
@@ -46,7 +47,7 @@ export default function MLinkedCosts({ reservationId = null, placeId = null, hin
   return <MLinkedCostsView links={links} hintKey={hintKey} createDisabled={createDisabled} onCreate={onCreate} onEdit={onEdit} onRemove={remove} />
 }
 
-export function MLinkedCostsView({ links, hintKey, hintText, createDisabled, onCreate, onEdit, onRemove, actionsDisabled = false, linkDisabled = false }: Omit<MLinkedCostsProps, 'reservationId' | 'placeId'> & {
+export function MLinkedCostsView({ links, hintKey, hintText, showHint = true, createDisabled, onCreate, onEdit, onRemove, actionsDisabled = false, linkDisabled = false }: Omit<MLinkedCostsProps, 'reservationId' | 'placeId'> & {
   links: ExpenseLinks
   onRemove: (item: BudgetItem) => void | Promise<unknown>
   actionsDisabled?: boolean
@@ -125,7 +126,7 @@ export function MLinkedCostsView({ links, hintKey, hintText, createDisabled, onC
         </div>
       )}
 
-      {linked.length === 0 && <p className="mt-2 text-caption leading-snug text-m-muted">{hintText ?? t(hintKey)}</p>}
+      {showHint && linked.length === 0 && <p className="mt-2 text-caption leading-snug text-m-muted">{hintText ?? t(hintKey)}</p>}
     </FormSheetSection>
   )
 }

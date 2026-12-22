@@ -214,6 +214,17 @@ describe('the assistant tool catalog', () => {
     expect(entries.map(entry => entry.name)).toContain('create_shopping_expense');
     expect(entries.map(entry => entry.name)).not.toContain('shopping_to_budget');
   });
+  it('native guides are offered as a trip group with read and write tools', () => {
+    expect(ASSISTANT_SCOPES).toContain('guides:read');
+    expect(ASSISTANT_SCOPES).toContain('guides:write');
+    const entries = registry.list().filter(entry => entry.kind === 'tool' && entry.className === 'GuidesMcp');
+    expect(entries).toHaveLength(6);
+    for (const entry of entries) {
+      expect(groupOf(entry)).toBe('guides');
+      expect(isOfferedTool(entry.name)).toBe(true);
+      expect(listed.get(entry.name)?.annotations?.readOnlyHint).toBe(['list_guides', 'get_guide'].includes(entry.name));
+    }
+  });
 
   it('ASTTOOL-020: the Studio book tools sit in the journey group but no trip chat is offered them, the undo restore least of all', () => {
     const bookTools = [

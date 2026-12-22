@@ -192,6 +192,8 @@ interface FormSheetFooterProps {
   onCancel: () => void
   cancelLabel: string
   cancelDisabled?: boolean
+  /** Optional action that fills the space immediately before cancel/close. */
+  beforeCancel?: ReactNode
   onSubmit?: () => void
   submitLabel?: string
   submitDisabled?: boolean
@@ -202,7 +204,7 @@ const FOOT_ACTION = 'flex min-h-11 min-w-0 items-center justify-center rounded-f
 
 export function FormSheetFooter({
   onDelete, deleteLabel, deleteArmed = false,
-  onCancel, cancelLabel, cancelDisabled = false, onSubmit, submitLabel, submitDisabled = false,
+  onCancel, cancelLabel, cancelDisabled = false, beforeCancel, onSubmit, submitLabel, submitDisabled = false,
 }: FormSheetFooterProps) {
   return (
     <div className="m-fs-foot flex flex-none items-center gap-2 border-t border-[color:var(--m-rowbr)] px-[18px] pb-4 pt-3">
@@ -220,11 +222,12 @@ export function FormSheetFooter({
           <Trash2 size={15} strokeWidth={2} />
         </button>
       )}
+      {beforeCancel && <div className="min-w-0 flex-1">{beforeCancel}</div>}
       <button
         type="button"
         onClick={onCancel}
         disabled={cancelDisabled}
-        className={`${FOOT_ACTION} ms-auto bg-m-ic text-m-ink disabled:opacity-40`}
+        className={`${FOOT_ACTION} ${beforeCancel ? '' : 'ms-auto'} bg-m-ic text-m-ink disabled:opacity-40`}
       >
         {cancelLabel}
       </button>

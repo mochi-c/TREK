@@ -20,6 +20,7 @@ import {
 } from './bookingParts'
 import { TransitLegs, transitSummary } from './transitParts'
 import FlightLiveStrip from '../flightLive/FlightLiveStrip'
+import { TRIP_TAB_CARD, TRIP_TAB_CARD_BODY, TRIP_TAB_CARD_HEAD } from '../../shared/TripTabChrome'
 
 export interface BookingCardProps {
   r: Reservation
@@ -53,10 +54,10 @@ export default function BookingCard(p: BookingCardProps) {
   return (
     <article
       aria-label={title}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-surface-secondary transition-shadow hover:shadow-md ${p.selected ? 'border-[color:var(--text-primary)]' : 'border-edge-faint'}`}
+      className={`${TRIP_TAB_CARD} ${p.selected ? 'border-[color:var(--text-primary)]' : 'border-edge-faint'}`}
     >
       <div role="presentation" onClick={p.onSelect} className="flex flex-1 flex-col">
-        <div className="flex items-center gap-2 border-b border-edge-faint px-3 py-2.5" style={{ background: toneTint(tone) }}>
+        <div className={TRIP_TAB_CARD_HEAD} style={{ background: toneTint(tone) }}>
           <BookingTypeMarker booking={r} inHeader />
           <button type="button" aria-label={title} className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--text-primary)]">
             <span className="min-w-0 truncate font-bold text-content" style={fs(13.5, 'body')}>{title}</span>
@@ -67,7 +68,7 @@ export default function BookingCard(p: BookingCardProps) {
           {p.canEdit && <RoundAction label={t('common.delete')} onClick={p.onDelete} danger><Trash2 size={12} strokeWidth={2} /></RoundAction>}
         </div>
 
-        <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5">
+        <div className={TRIP_TAB_CARD_BODY}>
           <WhenFields facts={facts} />
           <FlightLiveStrip tripId={p.tripId} reservationId={r.id} type={r.type} />
 

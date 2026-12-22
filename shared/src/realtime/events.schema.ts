@@ -167,6 +167,7 @@ export const TREK_WS_EVENTS = {
   'todo:created': { scope: 'trip', payload: z.object({ item: entity }) },
   'todo:updated': { scope: 'trip', payload: z.object({ item: entity }) },
   'shopping:changed': { scope: 'trip', payload: z.object({}) },
+  'guides:changed': { scope: 'trip', payload: z.object({}) },
   'todo:deleted': { scope: 'trip', payload: z.object({ itemId: id }) },
   'todo:assignees': {
     scope: 'trip',

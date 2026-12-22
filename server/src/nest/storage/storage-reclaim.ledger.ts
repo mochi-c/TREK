@@ -30,7 +30,7 @@ const FREE_FORM_SOURCES: readonly StorageReferenceSourceId[] = [
 export const RECLAIM_LEDGER: Readonly<Record<ServedCategory, ReclaimRule>> = {
   // trip_files.filename (trashed rows included) holds the bare name; collab
   // note files, chat images and doc-sync copies are trip_files rows too.
-  files: { reclaim: true, requiredSources: ['files', 'shopping', ...FREE_FORM_SOURCES] },
+  files: { reclaim: true, requiredSources: ['files', 'shopping', 'guides', ...FREE_FORM_SOURCES] },
   // trek_photos.file_path and thumbnail_path (posters), journeys.cover_image.
   journey: { reclaim: true, requiredSources: FREE_FORM_SOURCES },
   // Trip, collection and journey covers; a trip copy and a journey share one object.

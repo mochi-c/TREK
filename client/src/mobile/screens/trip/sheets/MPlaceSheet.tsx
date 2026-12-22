@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import { ShoppingPlaceSection } from '../../../../components/Shopping/ShoppingPlaceSection'
+import { GuidePlaceSection } from '../../../../components/Guides/GuidePlaceSection'
 import MContextMenu from '../../../components/MContextMenu'
 import MIconBtn from '../../../components/MIconBtn'
 import type { MTripSheetsProps } from '../MTripShell'
@@ -498,6 +499,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
             )}
 
             {!isTourPlace && <ShoppingPlaceSection tripId={planner.tripId} placeId={place.id} mobile hideWhenEmpty />}
+            {!isTourPlace && <GuidePlaceSection tripId={planner.tripId} placeId={place.id} mobile />}
 
             {/* ── Participants of the selected day's assignment ── */}
             {!isTourPlace && assignmentInDay && members.length > 1 && (

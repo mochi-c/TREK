@@ -44,6 +44,6 @@ export function ShoppingBuyerPicker({ buyers, selected, onChange, mobile, busy }
         </button>;
       })}
     </div>
-    <p className={`mt-2 text-caption ${mobile ? 'text-m-muted' : 'text-content-faint'}`}>{text(selected.length ? 'buyersHint' : 'buyersRequired')}</p>
+    {!selected.length && <p className={`mt-2 text-caption ${mobile ? 'text-m-muted' : 'text-content-faint'}`}>{text('buyersRequired')}</p>}
   </div>;
 }

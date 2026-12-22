@@ -333,6 +333,11 @@ const CORE_TOOL_GROUPS: ToolGroups = {
     controllers: ['PackingMcp', 'TodoMcp', 'ShoppingMcp'],
     tripPart: true,
   },
+  guides: {
+    about: "The trip's travel guides and references: original links, Markdown or static HTML notes and links to any of its places.",
+    controllers: ['GuidesMcp'],
+    tripPart: true,
+  },
   budget: {
     about:
       "Changing the trip's budget: costs, who paid and who shares them, settlements and frozen exchange rates. " +

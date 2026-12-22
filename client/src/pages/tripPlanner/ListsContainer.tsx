@@ -13,6 +13,7 @@ import { useListsSubTab } from '../../hooks/useListsSubTab'
 import type { PackingItem, TodoItem } from '../../types'
 import { PackingListPanel, TodoListPanel } from './plannerLazy'
 import { LazyPanel } from './LazyPanel'
+import { TripTabToolbar, TRIP_TAB_HEADER, TRIP_TAB_PRIMARY, TRIP_TAB_TITLE } from '../../components/shared/TripTabChrome'
 
 export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ tripId: number; packingItems: PackingItem[]; todoItems: TodoItem[] }>) {
   const [subTab, setSubTabPersist] = useListsSubTab(tripId)
@@ -46,13 +47,9 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
   const fill = subTab === 'todo' || subTab === 'shopping'
   return (
     <div style={fill ? { display: 'flex', flexDirection: 'column', height: '100%' } : undefined}>
-      <div style={{ padding: '24px 28px 0', flexShrink: 0 }} className="max-md:!px-4 max-md:!pt-4">
-        <div className="bg-surface-tertiary" style={{
-          borderRadius: 18,
-          paddingBlock: 14, paddingInlineEnd: 16, paddingInlineStart: 22,
-          display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap',
-        }}>
-          <h2 className="text-content" style={{ margin: 0, fontSize: 'calc(18px * var(--fs-scale-subtitle, 1))', fontWeight: 600, letterSpacing: '-0.01em', flexShrink: 0 }}>
+      <div className={TRIP_TAB_HEADER}>
+        <TripTabToolbar>
+          <h2 className={TRIP_TAB_TITLE}>
             {t('trip.tabs.lists')}
           </h2>
           <div className="hidden md:block bg-edge-faint" style={{ width: 1, height: 22, flexShrink: 0 }} />
@@ -84,16 +81,15 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
           </div>
 
           {subTab === 'packing' && (() => {
-            const btnClass = 'inline-flex items-center gap-1.5 px-2.5 sm:px-[14px] py-[7px] sm:py-[9px] hover:opacity-[0.88] bg-accent text-accent-text'
             const btnStyle: React.CSSProperties = {
               appearance: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-              borderRadius: 10, fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500,
+              fontSize: 'calc(13px * var(--fs-scale-body, 1))',
             }
             // One button for what is done often, everything else in the menu beside it.
             return (
               <div style={{ display: 'flex', gap: 6, flexShrink: 0, marginInlineStart: 'auto' }}>
                 {canEditPacking && (
-                  <button type="button" onClick={() => setAddCategorySignal(s => s + 1)} className={btnClass} style={btnStyle}>
+                  <button type="button" onClick={() => setAddCategorySignal(s => s + 1)} className={TRIP_TAB_PRIMARY} style={btnStyle}>
                     <ListPlus size={14} strokeWidth={2.5} />
                     <span className="hidden sm:inline">{t('packing.addCategory')}</span>
                   </button>
@@ -104,7 +100,7 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
                   sort={packingSort} onSortChange={setPackingSort} hideDone={hideDone} onHideDoneChange={setHideDone}
                   onImport={() => setImportPackingSignal(s => s + 1)} onSaveTemplate={() => setSaveTemplateSignal(s => s + 1)}
                   onClearChecked={() => setClearCheckedSignal(s => s + 1)} onOpenBags={() => setOpenBagsSignal(s => s + 1)}
-                  buttonClassName="inline-flex items-center justify-center px-2.5 py-[7px] sm:py-[9px] hover:opacity-[0.88] bg-accent text-accent-text"
+                  buttonClassName="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-accent text-accent-text hover:opacity-90"
                   buttonStyle={btnStyle}
                 />
               </div>
@@ -112,12 +108,10 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
           })()}
           {(subTab === 'todo' || (subTab === 'shopping' && shopping.canEdit)) && (
             <button type="button" onClick={() => subTab === 'shopping' ? setAddShoppingSignal(s => s + 1) : setAddTodoSignal(s => s + 1)}
-              className="hover:opacity-[0.88] bg-accent text-accent-text"
+              className={TRIP_TAB_PRIMARY}
               style={{
                 appearance: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                padding: '9px 14px', borderRadius: 10, fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 500,
-                flexShrink: 0,
+                fontSize: 'calc(13px * var(--fs-scale-body, 1))',
                 marginInlineStart: 'auto',
               }}
             >
@@ -125,7 +119,7 @@ export function ListsContainer({ tripId, packingItems, todoItems }: Readonly<{ t
               <span className="hidden sm:inline">{subTab === 'shopping' ? shoppingText('addShopping') : t('todo.addItem')}</span>
             </button>
           )}
-        </div>
+        </TripTabToolbar>
       </div>
       <div style={fill ? { padding: '16px 28px 16px', flex: 1, minHeight: 0 } : { padding: '16px 28px 0' }} className="max-md:!px-4">
         {subTab === 'packing' && (

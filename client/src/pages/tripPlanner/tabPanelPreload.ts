@@ -11,4 +11,5 @@ export const TAB_PANEL_LOADS: ReadonlyArray<() => Promise<unknown>> = [
   () => import('../../components/Files/FileManager'),
   () => import('../../components/Budget/CostsPanel'),
   () => import('../../components/Collab/CollabPanel'),
+  () => import('../../components/Guides/GuidesPanel'),
 ];

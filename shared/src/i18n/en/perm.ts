@@ -29,6 +29,8 @@ const perm: TranslationStrings = {
   'perm.action.reservation_edit': 'Manage reservations',
   'perm.action.budget_edit': 'Manage budget',
   'perm.action.packing_edit': 'Manage packing lists',
+  'perm.action.guide_edit': 'Manage travel guides',
+  'perm.actionHint.guide_edit': 'Who can save, edit, delete guides and link places',
   'perm.action.collab_edit': 'Collaboration (notes, polls, chat)',
   'perm.action.share_manage': 'Manage share links',
   'perm.actionHint.trip_create': 'Who can create new trips',

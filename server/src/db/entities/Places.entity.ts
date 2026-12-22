@@ -21,6 +21,7 @@ import { Tags } from './Tags.entity';
 import { TourWaypoints } from './TourWaypoints.entity';
 import { Tours } from './Tours.entity';
 import { TripFiles } from './TripFiles.entity';
+import { TripGuides } from './TripGuides.entity';
 import { Trips } from './Trips.entity';
 import { UserPlaceLinks } from './UserPlaceLinks.entity';
 
@@ -82,6 +83,7 @@ export class Places {
   tours: Ref<Tours> | null = null;
   tours_collection = new Collection<Tours>(this);
   trip_files_collection = new Collection<TripFiles>(this);
+  guide_places_inverse = new Collection<TripGuides>(this);
   user_place_links_collection = new Collection<UserPlaceLinks>(this);
 }
 
@@ -145,6 +147,7 @@ export const PlacesSchema = defineEntity({
     tours: () => p.oneToOne(Tours).ref().mappedBy('place').hidden(),
     tours_collection: () => p.oneToMany(Tours).mappedBy('derivedFromPlace').hidden(),
     trip_files_collection: () => p.oneToMany(TripFiles).mappedBy('place').hidden(),
+    guide_places_inverse: () => p.manyToMany(TripGuides).mappedBy('guide_places').hidden(),
     user_place_links_collection: () => p.oneToMany(UserPlaceLinks).mappedBy('place').hidden(),
   },
 });

@@ -6,6 +6,7 @@ import { BudgetItemPayers } from './BudgetItemPayers.entity';
 import { FileLinks } from './FileLinks.entity';
 import { Places } from './Places.entity';
 import { Reservations } from './Reservations.entity';
+import { ShoppingItems } from './ShoppingItems.entity';
 import { Trips } from './Trips.entity';
 import { Users } from './Users.entity';
 
@@ -35,6 +36,7 @@ export class BudgetItems {
   budget_item_members_collection = new Collection<BudgetItemMembers>(this);
   budget_item_payers_collection = new Collection<BudgetItemPayers>(this);
   file_links_collection = new Collection<FileLinks>(this);
+  shopping_items_collection = new Collection<ShoppingItems>(this);
 }
 
 export const BudgetItemsSchema = defineEntity({
@@ -65,5 +67,6 @@ export const BudgetItemsSchema = defineEntity({
     budget_item_members_collection: () => p.oneToMany(BudgetItemMembers).mappedBy('budgetItem').hidden(),
     budget_item_payers_collection: () => p.oneToMany(BudgetItemPayers).mappedBy('budgetItem').hidden(),
     file_links_collection: () => p.oneToMany(FileLinks).mappedBy('budgetItem').hidden(),
+    shopping_items_collection: () => p.oneToMany(ShoppingItems).mappedBy('budgetItem').hidden(),
   },
 });

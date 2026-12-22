@@ -261,7 +261,6 @@ export function ShoppingItemEditor({ shopping, tripId, list, item, mobile = fals
       }} />
       {mobile && <AddFieldButton icon={ImagePlus} label={text('addPhoto')} disabled={busy} onClick={() => photoInput.current?.click()} />}
       {files.map((file, i) => <button key={`${file.name}:${i}`} type="button" className="block min-h-11 text-caption" onClick={() => setFiles(prev => prev.filter((_, n) => n !== i))}>{file.name} ×</button>)}
-      <p className={mobile ? 'text-caption text-m-muted' : 'text-caption text-content-muted'}>{text('photoHint')}</p>
     </ShoppingEditorSection>
     </div>
   </ShoppingEditorFrame>;

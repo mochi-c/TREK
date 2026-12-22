@@ -32,6 +32,7 @@ type BookingCostsProps = {
   /** The create button's hint: what gets saved before the editor opens, "the booking" or "the place". */
   hintKey?: string
   hintText?: string
+  showHint?: boolean
   /** A cost parsed from an import that will be linked on save — previewed before the booking exists. */
   pendingExpense?: { total_price: number; currency?: string | null; category: string } | null
   onCreate: () => void
@@ -60,7 +61,7 @@ export function BookingCostsSection({ reservationId, placeId = null, ...props }:
 }
 
 /** Shared native expense UI; each record type owns only its link persistence. */
-export function LinkedCostsSection({ links, hintKey = 'reservations.createExpenseHint', hintText, pendingExpense, onCreate, onEdit, onRemove, customTooltips = false, whiteButtons = false, actionsDisabled = false, createDisabled = false, linkDisabled = false }: Omit<BookingCostsProps, 'reservationId' | 'placeId'> & {
+export function LinkedCostsSection({ links, hintKey = 'reservations.createExpenseHint', hintText, showHint = true, pendingExpense, onCreate, onEdit, onRemove, customTooltips = false, whiteButtons = false, actionsDisabled = false, createDisabled = false, linkDisabled = false }: Omit<BookingCostsProps, 'reservationId' | 'placeId'> & {
   links: ExpenseLinks
   actionsDisabled?: boolean
   createDisabled?: boolean
@@ -158,7 +159,7 @@ export function LinkedCostsSection({ links, hintKey = 'reservations.createExpens
           />
         )}
       </div>
-      {linked.length === 0 && (
+      {showHint && linked.length === 0 && (
         <div className="text-content-faint" style={{ ...fs(11), marginTop: 6 }}>{hintText ?? t(hintKey)}</div>
       )}
     </div>

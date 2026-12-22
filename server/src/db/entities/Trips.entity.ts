@@ -31,6 +31,7 @@ import { Reservations } from './Reservations.entity';
 import { RoadtripDayBoundaries } from './RoadtripDayBoundaries.entity';
 import { RoadtripPreferences } from './RoadtripPreferences.entity';
 import { ShareTokens } from './ShareTokens.entity';
+import { ShoppingLists } from './ShoppingLists.entity';
 import { Tags } from './Tags.entity';
 import { TodoCategoryAssignees } from './TodoCategoryAssignees.entity';
 import { TodoItems } from './TodoItems.entity';
@@ -40,6 +41,7 @@ import { TripAlbumLinks } from './TripAlbumLinks.entity';
 import { TripCollectionLinks } from './TripCollectionLinks.entity';
 import { TripDocumentLinks } from './TripDocumentLinks.entity';
 import { TripFiles } from './TripFiles.entity';
+import { TripGuides } from './TripGuides.entity';
 import { TripInviteTokens } from './TripInviteTokens.entity';
 import { TripJournalLinks } from './TripJournalLinks.entity';
 import { TripMemberRemovals } from './TripMemberRemovals.entity';
@@ -97,6 +99,7 @@ export class Trips {
   roadtrip_day_boundaries_collection = new Collection<RoadtripDayBoundaries>(this);
   roadtrip_preferences_collection = new Collection<RoadtripPreferences>(this);
   share_tokens_collection = new Collection<ShareTokens>(this);
+  shopping_lists_collection = new Collection<ShoppingLists>(this);
   tags_collection = new Collection<Tags>(this);
   todo_category_assignees_collection = new Collection<TodoCategoryAssignees>(this);
   todo_items_collection = new Collection<TodoItems>(this);
@@ -106,6 +109,7 @@ export class Trips {
   trip_collection_links_collection = new Collection<TripCollectionLinks>(this);
   trip_document_links_collection = new Collection<TripDocumentLinks>(this);
   trip_files_collection = new Collection<TripFiles>(this);
+  trip_guides_collection = new Collection<TripGuides>(this);
   trip_invite_tokens_collection = new Collection<TripInviteTokens>(this);
   trip_journal_links_collection = new Collection<TripJournalLinks>(this);
   trip_member_removals_collection = new Collection<TripMemberRemovals>(this);
@@ -179,6 +183,7 @@ export const TripsSchema = defineEntity({
     roadtrip_day_boundaries_collection: () => p.oneToMany(RoadtripDayBoundaries).mappedBy('trip').hidden(),
     roadtrip_preferences_collection: () => p.oneToMany(RoadtripPreferences).mappedBy('trip').hidden(),
     share_tokens_collection: () => p.oneToMany(ShareTokens).mappedBy('trip').hidden(),
+    shopping_lists_collection: () => p.oneToMany(ShoppingLists).mappedBy('trip').hidden(),
     tags_collection: () => p.oneToMany(Tags).mappedBy('trip').hidden(),
     todo_category_assignees_collection: () => p.oneToMany(TodoCategoryAssignees).mappedBy('trip').hidden(),
     todo_items_collection: () => p.oneToMany(TodoItems).mappedBy('trip').hidden(),
@@ -188,6 +193,7 @@ export const TripsSchema = defineEntity({
     trip_collection_links_collection: () => p.oneToMany(TripCollectionLinks).mappedBy('trip').hidden(),
     trip_document_links_collection: () => p.oneToMany(TripDocumentLinks).mappedBy('trip').hidden(),
     trip_files_collection: () => p.oneToMany(TripFiles).mappedBy('trip').hidden(),
+    trip_guides_collection: () => p.oneToMany(TripGuides).mappedBy('trip').hidden(),
     trip_invite_tokens_collection: () => p.oneToMany(TripInviteTokens).mappedBy('trip').hidden(),
     trip_journal_links_collection: () => p.oneToMany(TripJournalLinks).mappedBy('trip').hidden(),
     trip_member_removals_collection: () => p.oneToMany(TripMemberRemovals).mappedBy('trip').hidden(),

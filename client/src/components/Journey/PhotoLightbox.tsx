@@ -32,6 +32,8 @@ interface Props {
   onClose: () => void
   /** What the dialog is called for assistive tech. */
   label?: string
+  /** A viewer opened from a front dialog must sit above that dialog. */
+  zIndex?: React.CSSProperties['zIndex']
 }
 
 /** The round glass buttons of the top bar. */
@@ -53,7 +55,7 @@ const CLOSE_BTN: React.CSSProperties = { ...ROUND_BTN, background: 'rgba(255,255
 const SAFE = (side: 'top' | 'bottom' | 'left' | 'right') =>
   `max(env(safe-area-inset-${side}, 0px), var(--safe-area-inset-${side}, 0px), var(--trek-native-safe-${side}, 0px))`
 
-export default function PhotoLightbox({ photos, startIndex = 0, onClose, label }: Props) {
+export default function PhotoLightbox({ photos, startIndex = 0, onClose, label, zIndex }: Props) {
   useOverlay(true, onClose, true)
   const [idx, setIdx] = useState(startIndex)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
@@ -138,10 +140,11 @@ export default function PhotoLightbox({ photos, startIndex = 0, onClose, label }
       role="dialog"
       aria-modal="true"
       aria-label={label}
+      className="z-[var(--z-modal)]"
       tabIndex={-1}
       style={{
         outline: 'none',
-        position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
+        position: 'fixed', inset: 0, zIndex,
         background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(20px)',
         display: 'flex', flexDirection: 'column',
         paddingBottom: SAFE('bottom'),

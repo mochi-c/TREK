@@ -1,6 +1,7 @@
 import { FolderSync, Star, Trash2 } from 'lucide-react'
 import type { FileManagerState } from './useFileManager'
 import { Tooltip } from '../shared/Tooltip'
+import { TripTabToolbar, TRIP_TAB_HEADER, TRIP_TAB_TITLE } from '../shared/TripTabChrome'
 
 /** A 36 px icon control on the bar; open, it is raised like the active filter tab beside it. */
 const BAR_BTN = 'relative grid h-9 w-9 flex-none place-items-center rounded-[10px]'
@@ -14,9 +15,9 @@ export function FileManagerToolbar(S: FileManagerState) {
   const { showTrash, t, files, filterType, setFilterType, toggleTrash, setShowDocSync, docSyncOffered, trashFiles, can, trip, handleEmptyTrash } = S
   const trashLabel = t('files.trash') || 'Trash'
   return (
-    <div className="flex-none px-7 pt-6 max-md:px-4 max-md:pt-4">
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface-tertiary py-3 ps-[22px] pe-3">
-        <h2 className="m-0 shrink-0 text-subtitle font-semibold tracking-[-0.01em] text-content">
+    <div className={TRIP_TAB_HEADER}>
+      <TripTabToolbar>
+        <h2 className={TRIP_TAB_TITLE}>
           {showTrash ? trashLabel : t('files.title')}
         </h2>
 
@@ -87,7 +88,7 @@ export function FileManagerToolbar(S: FileManagerState) {
             <Trash2 size={15} strokeWidth={2} />
           </button>
         </Tooltip>
-      </div>
+      </TripTabToolbar>
     </div>
   )
 }

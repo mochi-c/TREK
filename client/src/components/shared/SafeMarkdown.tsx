@@ -1,4 +1,4 @@
-import Markdown from 'react-markdown';
+import Markdown, { type Components } from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { sanitizedMarkdownComponents, sanitizedMarkdownPlugins } from './markdownSanitize';
@@ -9,12 +9,12 @@ import { sanitizedMarkdownComponents, sanitizedMarkdownPlugins } from './markdow
  * shown as text, the rest sanitized, links in a new tab without an opener.
  * Safe for pages strangers see, like a shared trip (#2692).
  */
-export function SafeMarkdown({ children }: { children: string }) {
+export function SafeMarkdown({ children, components }: { children: string; components?: Components }) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm, remarkBreaks]}
       rehypePlugins={sanitizedMarkdownPlugins}
-      components={sanitizedMarkdownComponents}
+      components={components ? { ...sanitizedMarkdownComponents, ...components } : sanitizedMarkdownComponents}
     >
       {children}
     </Markdown>

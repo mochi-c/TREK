@@ -38,7 +38,7 @@ import { useBookingExpenseEditor } from './tripPlanner/useBookingExpenseEditor'
 import { applyTripCoverUpdate } from './tripPlanner/tripCover'
 import { latestReservation } from './tripPlanner/transportEditorOpeners'
 import {
-  ReservationsPanel, FileManager, CostsPanel, ExpenseModal, CollabPanel,
+  ReservationsPanel, FileManager, CostsPanel, ExpenseModal, CollabPanel, GuidesPanel,
   RoadtripSidebar, RoadtripCorridorPanel, RoadtripLimitsCard, RoadtripStopPopup, RoadtripStayModal, RoadtripTrackModal,
   TourWorkspaceRail, TourPlannerToursRail, TransportModal, TripJournalPanel,
 } from './tripPlanner/plannerLazy'
@@ -740,6 +740,12 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
         {activeTab === 'listen' && (
           <div className="trek-desktop-panel" style={{ height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', width: '100%', paddingBottom: 'var(--bottom-nav-h)' }}>
             <ListsContainer tripId={tripId} packingItems={packingItems} todoItems={todoItems} />
+          </div>
+        )}
+
+        {activeTab === 'guides' && (
+          <div className="trek-desktop-panel h-full w-full overflow-y-auto pb-[var(--bottom-nav-h)]">
+            <LazyPanel id="guides"><GuidesPanel tripId={tripId} /></LazyPanel>
           </div>
         )}
 
