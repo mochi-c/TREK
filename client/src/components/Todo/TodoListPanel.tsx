@@ -17,70 +17,7 @@ import { usePluginViewContributions, PluginCardFooter } from '../Plugins/PluginC
 import EmptyState from '../shared/EmptyState'
 import NameDialog from '../shared/NameDialog'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
-
-/** The card the list and the detail pane sit in, the packing list's category card. */
-const CARD: CSSProperties = {
-  background: 'var(--bg-card)', border: '1px solid var(--border-secondary)', borderRadius: 16,
-  display: 'flex', flexDirection: 'column', overflow: 'hidden',
-}
-const HEAD_BAND: CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px 10px 16px', background: 'var(--bg-tertiary)', flexShrink: 0,
-}
-
-// Sidebar filter row. Declared at module level so React keeps the same component
-// type across renders — inline it and every re-render remounts the buttons,
-// which drops clicks that are already in flight.
-function SidebarItem({ id, icon: Icon, label, count, color, active, compact, onSelect }: {
-  id: string
-  icon: React.ComponentType<{ size?: number; style?: CSSProperties }> | null
-  label: string
-  count: number
-  color?: string
-  active: boolean
-  compact: boolean
-  onSelect: (id: string) => void
-}) {
-  return (
-    <button type="button" onClick={() => onSelect(id)}
-      title={compact ? label : undefined}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: compact ? 'center' : 'flex-start',
-        gap: compact ? 0 : 9, width: '100%', padding: compact ? '8px 0' : '8px 12px',
-        border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 'calc(13px * var(--fs-scale-body, 1))',
-        background: active ? 'var(--bg-tertiary)' : 'transparent',
-        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-        fontWeight: active ? 600 : 500, transition: 'all 0.1s',
-        position: 'relative',
-      }}
-      onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--bg-secondary)' }}
-      onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent' }}>
-      {color ? (
-        <span style={{ width: compact ? 12 : 10, height: compact ? 12 : 10, borderRadius: '50%', background: color, flexShrink: 0 }} />
-      ) : Icon ? (
-        <Icon size={compact ? 18 : 15} style={{ flexShrink: 0, opacity: 0.7 }} />
-      ) : null}
-      {!compact && <span style={{ flex: 1, textAlign: 'start' }}>{label}</span>}
-      {!compact && count > 0 && (
-        <span style={{ fontSize: 'calc(10.5px * var(--fs-scale-caption, 1))', fontWeight: 700, color: 'var(--text-faint)', background: active ? 'var(--bg-card)' : 'var(--bg-tertiary)', borderRadius: 99, padding: '1px 7px', minWidth: 20, textAlign: 'center' }}>
-          {count}
-        </span>
-      )}
-      {compact && count > 0 && (
-        <span style={{ position: 'absolute', top: 2, insetInlineEnd: 2, fontSize: 'calc(8px * var(--fs-scale-caption, 1))', fontWeight: 700, color: 'var(--bg-primary)', background: 'var(--text-faint)', borderRadius: '50%', width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {count}
-        </span>
-      )}
-    </button>
-  )
-}
-
-function SidebarCaption({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{ fontSize: 'calc(10.5px * var(--fs-scale-caption, 1))', fontWeight: 700, color: 'var(--text-faint)', padding: '14px 12px 4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-      {children}
-    </div>
-  )
-}
+import { ChecklistSidebarItem as SidebarItem, ChecklistSidebarCaption as SidebarCaption, ChecklistProgress } from '../shared/ChecklistChrome'
 
 export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tripId: number; items: TodoItem[]; addItemSignal?: number }) {
   // Layout component: state/effects/derived/handlers live in useTodoList.
@@ -123,7 +60,6 @@ export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tr
   }
 
   const selectFilter = (id: string) => setFilter(id as FilterType)
-  const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
 
   // Filter title
   const filterTitle = (() => {
@@ -154,21 +90,7 @@ export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tr
       }}>
         {/* Progress card, the packing list's: done of all, the share, the bar */}
         {!isMobile && (
-          <div style={{ margin: '0 0 8px', padding: '14px 16px', borderRadius: 16, background: 'var(--bg-card)', border: '1px solid var(--border-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'baseline' }}>
-                <span style={{ fontSize: 'calc(22px * var(--fs-scale-title, 1))', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{doneCount}</span>
-                <span style={{ fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 500, color: 'var(--text-faint)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>/{totalCount}</span>
-              </span>
-              <span style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 600, padding: '2px 7px', borderRadius: 99, background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
-            </div>
-            <div style={{ height: 6, background: 'var(--bg-tertiary)', borderRadius: 99, overflow: 'hidden', marginTop: 12 }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 99, transition: 'width 0.3s' }} />
-            </div>
-            <div style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', color: 'var(--text-faint)', marginTop: 6 }}>
-              {doneCount} / {totalCount} {t('todo.completed')}
-            </div>
-          </div>
+          <ChecklistProgress done={doneCount} total={totalCount} label={`${doneCount} / ${totalCount} ${t('todo.completed')}`} />
         )}
 
         {/* Smart filters */}
@@ -199,8 +121,8 @@ export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tr
       </div>
 
       {/* ── Middle: the task list, as a card ── */}
-      <div style={{ ...CARD, flex: 1, minWidth: 0 }}>
-        <div style={HEAD_BAND}>
+      <div className="checklist-card" style={{ flex: 1, minWidth: 0 }}>
+        <div className="checklist-head">
           <h2 style={{ margin: 0, fontSize: 'calc(15px * var(--fs-scale-subtitle, 1))', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {filterTitle}
           </h2>
@@ -317,14 +239,14 @@ type PaneVariant = 'side' | 'dialog' | 'sheet'
 
 /** The pane's frame: a card beside the list, a dialog, or a sheet from the bottom on a phone. */
 function paneFrame(variant: PaneVariant): CSSProperties {
-  if (variant === 'side') return { ...CARD, width: 340, flexShrink: 0 }
-  return { ...CARD, width: '100%', border: 'none', borderRadius: variant === 'sheet' ? '16px 16px 0 0' : 16 }
+  if (variant === 'side') return { width: 340, flexShrink: 0 }
+  return { width: '100%', border: 'none', borderRadius: variant === 'sheet' ? '16px 16px 0 0' : 16 }
 }
 
 function PaneHead({ title, onClose, lead }: { title: string; onClose: () => void; lead?: React.ReactNode }) {
   const { t } = useTranslation()
   return (
-    <div style={HEAD_BAND}>
+    <div className="checklist-head">
       {lead}
       <span style={{ flex: 1, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 700, color: 'var(--text-primary)' }}>{title}</span>
       <button type="button" onClick={onClose} aria-label={t('common.close')} style={{ width: 28, height: 28, borderRadius: 8, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', display: 'grid', placeItems: 'center' }}>
@@ -398,7 +320,7 @@ function DetailPane({ item, tripId, categories, members, onClose, variant = 'sid
   )
 
   return (
-    <div role="region" aria-label={t('todo.detail.title')} style={paneFrame(variant)}>
+    <div className="checklist-card" role="region" aria-label={t('todo.detail.title')} style={paneFrame(variant)}>
       <PaneHead title={t('todo.detail.title')} onClose={onClose} lead={doneBox} />
 
       <div style={FORM_BODY}>
@@ -460,7 +382,7 @@ function NewTaskPane({ tripId, categories, members, defaultCategory, onCreated, 
   )
 
   return (
-    <div role="region" aria-label={t('todo.newItem')} style={paneFrame(variant)}>
+    <div className="checklist-card" role="region" aria-label={t('todo.newItem')} style={paneFrame(variant)}>
       <PaneHead title={t('todo.newItem')} onClose={onClose} />
 
       <div style={FORM_BODY}>

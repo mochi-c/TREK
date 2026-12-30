@@ -1,6 +1,7 @@
 import type { MTabScreenProps } from './tabModel'
 import MPackingListTab from './MPackingListTab'
 import MTodoListTab from './MTodoListTab'
+import ShoppingListPanel from '../../../../components/Shopping/ShoppingListPanel'
 
 /**
  * Tab 4 — Listen (spec 03 §4). The header segmented switcher (Packing/To-do,
@@ -11,6 +12,7 @@ import MTodoListTab from './MTodoListTab'
  * see `MPackingListTab`/`MTodoListTab` for the sub-tab logic.
  */
 export default function MListsTab({ planner, shell }: MTabScreenProps) {
+  if (shell.listsTab === 'shopping') return <ShoppingListPanel tripId={planner.tripId} mobile />
   return shell.listsTab === 'todo'
     ? <MTodoListTab planner={planner} />
     : <MPackingListTab planner={planner} />

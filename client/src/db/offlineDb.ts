@@ -10,8 +10,11 @@ import type {
   TourVisit,
   TourWaypoint,
   TripAddon,
+  ShoppingState,
+  GuidesState,
 } from '@trek/shared';
 import Dexie, { type Table } from 'dexie';
+import type { CustomChange, CustomSnapshot } from './customTripCache';
 import type {
   Accommodation,
   BudgetItem,
@@ -196,6 +199,11 @@ export interface QueuedMutation {
   schemaVersion?: number;
   /** The UI build that queued the row. For diagnosis only, never compared. */
   buildVersion?: string;
+  /** Homelab domains use deltas over the last server snapshot, never over an older optimistic snapshot. */
+  custom?: CustomChange;
+  customIds?: Record<string, number>;
+  /** Upload bytes live with the write, outside the evictable read cache. */
+  attachments?: { field: string; name: string; data: ArrayBuffer; mime: string; photoId: string }[];
 }
 
 /**
@@ -265,6 +273,8 @@ interface CachedAccountSettings {
 
 export interface SyncMeta {
   tripId: number;
+  /** Custom tabs and their private photos were downloaded by this build. */
+  customCompletedAt?: number;
   lastSyncedAt: number | null;
   /**
    * When that sync had also stored the trip's optional parts (addon list, driving
@@ -301,6 +311,8 @@ export interface BlobCacheEntry {
    */
   tripId: number;
   blob: Blob;
+  /** Private custom photos also keep raw bytes for WebViews whose Blob round-trip loses its type. */
+  data?: ArrayBuffer;
   /** Byte size captured at insert time — Blob.size is not reliably preserved
    *  across IndexedDB round-trips, so the LRU budget reads this instead. */
   bytes: number;
@@ -386,6 +398,8 @@ export class TrekOfflineDb extends Dexie {
   places!: Table<Place, number>;
   packingItems!: Table<PackingItem, number>;
   todoItems!: Table<TodoItem, number>;
+  shoppingStates!: Table<CustomSnapshot<ShoppingState>, number>;
+  guidesStates!: Table<CustomSnapshot<GuidesState>, number>;
   budgetItems!: Table<BudgetItem, number>;
   reservations!: Table<Reservation, number>;
   tripFiles!: Table<TripFile, number>;
@@ -534,6 +548,8 @@ export class TrekOfflineDb extends Dexie {
     // an offline cold start shows the user's map instead of the defaults. A new
     // table: nothing an install already holds is touched.
     this.version(18).stores({ accountSettings: 'key' });
+    this.version(19).stores({ shoppingStates: 'tripId' });
+    this.version(20).stores({ guidesStates: 'tripId' });
   }
 }
 
@@ -541,6 +557,11 @@ export class TrekOfflineDb extends Dexie {
 // A Proxy keeps the exported `offlineDb` binding stable for the ~19 modules that
 // import it directly, while every access forwards to the current connection.
 let _db = new TrekOfflineDb(initialDbName());
+
+/** Capture the account connection before asynchronous work; the public proxy may change. */
+export function currentOfflineDb(): TrekOfflineDb {
+  return _db;
+}
 
 export const offlineDb = new Proxy({} as TrekOfflineDb, {
   get(_target, prop) {
@@ -927,12 +948,16 @@ export async function clearTripData(tripId: number): Promise<void> {
       db.tourDrafts,
       db.tripTags,
       db.tripAddons,
+      db.shoppingStates,
+      db.guidesStates,
     ],
     async () => {
       await db.roadtripPreferences.delete(tripId);
       await db.tourDrafts.delete(tripId);
       await db.tripTags.delete(tripId);
       await db.tripAddons.delete(tripId);
+      await db.shoppingStates.delete(tripId);
+      await db.guidesStates.delete(tripId);
       await db.budgetSettlements.delete(tripId);
       await db.days.where('trip_id').equals(tripId).delete();
       await db.places.where('trip_id').equals(tripId).delete();

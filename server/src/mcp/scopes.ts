@@ -14,6 +14,8 @@ export const SCOPES = {
   ATLAS_READ: 'atlas:read',
   ATLAS_WRITE: 'atlas:write',
   PACKING_READ: 'packing:read',
+  GUIDES_READ: 'guides:read',
+  GUIDES_WRITE: 'guides:write',
   PACKING_WRITE: 'packing:write',
   TODOS_READ: 'todos:read',
   TODOS_WRITE: 'todos:write',
@@ -88,6 +90,8 @@ export interface ScopeInfo {
 }
 
 export const SCOPE_INFO: Record<Scope, ScopeInfo> = {
+  'guides:read': { label: 'View travel guides', description: 'Read saved guides, source links, static pages and place links', group: 'Guides' },
+  'guides:write': { label: 'Manage travel guides', description: 'Create, edit, link and delete saved travel guides', group: 'Guides' },
   'trips:read': {
     label: 'View trips & itineraries',
     description: 'Read trips, days, day notes, and members',

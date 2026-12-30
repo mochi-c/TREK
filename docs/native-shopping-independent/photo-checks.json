@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-19T16:52:58.945Z",
+  "results": [
+    {
+      "ids": "PH01,PH05,UX05",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH06",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH01,PH05,UX05",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH06",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "phone",
+      "result": "PASS"
+    }
+  ]
+}

@@ -128,6 +128,8 @@ import { SchoolHolidayPeriodsSchema } from './SchoolHolidayPeriods.entity';
 import { SchoolHolidayRegionsSchema } from './SchoolHolidayRegions.entity';
 import { SettingsSchema } from './Settings.entity';
 import { ShareTokensSchema } from './ShareTokens.entity';
+import { ShoppingItemsSchema } from './ShoppingItems.entity';
+import { ShoppingListsSchema } from './ShoppingLists.entity';
 import { StorageReclaimMarksSchema } from './StorageReclaimMarks.entity';
 import { StorageReleaseQueueSchema } from './StorageReleaseQueue.entity';
 import { TagsSchema } from './Tags.entity';
@@ -153,6 +155,7 @@ import { TripAlbumLinksSchema } from './TripAlbumLinks.entity';
 import { TripCollectionLinksSchema } from './TripCollectionLinks.entity';
 import { TripDocumentLinksSchema } from './TripDocumentLinks.entity';
 import { TripFilesSchema } from './TripFiles.entity';
+import { TripGuidesSchema } from './TripGuides.entity';
 import { TripInviteTokensSchema } from './TripInviteTokens.entity';
 import { TripJournalLinkMembersSchema } from './TripJournalLinkMembers.entity';
 import { TripJournalLinksSchema } from './TripJournalLinks.entity';
@@ -313,6 +316,8 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   SchoolHolidayRegionsSchema,
   SettingsSchema,
   ShareTokensSchema,
+  ShoppingItemsSchema,
+  ShoppingListsSchema,
   StorageReclaimMarksSchema,
   StorageReleaseQueueSchema,
   TagsSchema,
@@ -338,6 +343,7 @@ export const ALL_ENTITIES: readonly EntitySchema[] = [
   TripCollectionLinksSchema,
   TripDocumentLinksSchema,
   TripFilesSchema,
+  TripGuidesSchema,
   TripInviteTokensSchema,
   TripJournalLinkMembersSchema,
   TripJournalLinksSchema,

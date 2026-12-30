@@ -18,6 +18,7 @@ import { formatPlannedTourDuration, plannedTotalText, type TourPlannedTimes } fr
 import { useTourShape } from '../Tours/useTourShape';
 import { WalkProgressPill } from '../Tours/walk/WalkStations';
 import { TimePill } from './planParts';
+import { ShoppingPlaceSummary } from '../Shopping/ShoppingPlaceSection';
 
 type DayRowTourTimes = TourPlannedTimes & { tour?: TourListItem };
 
@@ -142,10 +143,10 @@ export function DayPlanPlaceSubline({
   const dayRowTour = tourTimes?.tour;
   const wrapTourFacts = !!dayRowTour || hasPlannedTimes(tourTimes);
   const description = place.description || place.address || cat?.name;
-  if (!(wrapTourFacts || place.place_time || description)) return null;
+  // At a regular stop, the time stays readable and only the description gives way.
+  // A tour can wrap its time, duration and distance in the narrow day column.
   return (
-    // At a regular stop, the time stays readable and only the description gives way.
-    // A tour can wrap its time, duration and distance in the narrow day column.
+    <>
     <div
       className={`mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden ${wrapTourFacts ? 'trek-fade-end flex-wrap gap-y-1' : 'flex-nowrap'}`}
     >
@@ -172,5 +173,7 @@ export function DayPlanPlaceSubline({
       {dayRowTour && <WalkProgressPill tour={dayRowTour} assignmentId={assignmentId} />}
       {description && <SublineDescription text={description} isTourPlace={isTourPlace} fade={!wrapTourFacts} />}
     </div>
+    <ShoppingPlaceSummary placeId={place.id} />
+    </>
   );
 }

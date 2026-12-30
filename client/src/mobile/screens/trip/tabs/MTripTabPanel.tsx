@@ -14,6 +14,7 @@ import PluginFrame from '../../../../components/Plugins/PluginFrame'
 
 // The desktop's tour editor, map stage included: loaded the first time a large screen opens the tab.
 const MTourWorkspace = lazyWithRetry(() => import('../tours/MTourWorkspace'))
+const GuidesPanel = lazyWithRetry(() => import('../../../../components/Guides/GuidesPanel'))
 
 /**
  * Routes the active non-plan trip tab to its panel. `tab` is the legacy id the
@@ -50,6 +51,8 @@ export default function MTripTabPanel({ planner, shell, tab }: MTripTabPanelProp
     )
   }
   switch (tab) {
+    case 'guides':
+      return <TabScroller wide="full"><LazyPanel id="m-guides"><GuidesPanel tripId={planner.tripId} mobile inlineAdd={false} addSignal={shell.addGuideSignal} importSignal={shell.importGuideSignal} /></LazyPanel></TabScroller>
     case 'transports':
       return <MTransportsTab planner={planner} shell={shell} />
     case 'buchungen':

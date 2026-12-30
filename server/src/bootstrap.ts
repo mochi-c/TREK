@@ -226,6 +226,7 @@ export async function buildApp(): Promise<INestApplication> {
   const photoDraftBody = express.json({ limit: '4mb', verify: rawBodyKeeper });
   const reservationBody = express.json({ limit: RESERVATION_WRITE_MAX_BYTES, verify: rawBodyKeeper });
   const json = express.json({ limit: '100kb', verify: rawBodyKeeper });
+  const guideBody = express.json({ limit: '4mb', verify: rawBodyKeeper });
   const urlencoded = express.urlencoded({ limit: '100kb', extended: true, verify: rawBodyKeeper });
   const isMcp = (req: Request) => req.path === '/mcp' || req.path === '/mcp/';
   const isBookWrite = (req: Request) => req.method === 'PUT' && /^\/api\/journeys\/\d+\/book$/.test(req.path);
@@ -240,6 +241,7 @@ export async function buildApp(): Promise<INestApplication> {
     (req.method === 'PUT' && /^\/api\/trips\/\d+\/reservations\/\d+$/.test(req.path));
 
   instance.use(function jsonParser(req: Request, res: Response, next: NextFunction) {
+    if (['POST', 'PUT'].includes(req.method) && /^\/api\/trips\/\d+\/guides(?:\/\d+(?:\/places)?)?\/?$/.test(req.path)) return guideBody(req, res, next);
     if (isBookWrite(req)) return bookBody(req, res, next);
     if (isListFile(req)) return listFileBody(req, res, next);
     if (isTourWrite(req)) return tourBody(req, res, next);

@@ -44,6 +44,7 @@ export const PERMISSION_ACTIONS = [
 
   // Packing
   { key: 'packing_edit', defaultLevel: 'trip_member', allowedLevels: ['trip_owner', 'trip_member'] },
+  { key: 'guide_edit', defaultLevel: 'trip_member', allowedLevels: ['trip_owner', 'trip_member'] },
 
   // Reservations
   { key: 'reservation_edit', defaultLevel: 'trip_member', allowedLevels: ['trip_owner', 'trip_member'] },

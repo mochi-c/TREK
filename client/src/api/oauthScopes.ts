@@ -14,6 +14,8 @@ export interface ScopeKeys {
 }
 
 export const SCOPE_GROUPS: Record<string, ScopeKeys> = {
+  'guides:read': { labelKey: 'oauth.scope.guides:read.label', descriptionKey: 'oauth.scope.guides:read.description', groupKey: 'oauth.scope.group.guides' },
+  'guides:write': { labelKey: 'oauth.scope.guides:write.label', descriptionKey: 'oauth.scope.guides:write.description', groupKey: 'oauth.scope.group.guides' },
   'trips:read':          { labelKey: 'oauth.scope.trips:read.label',          descriptionKey: 'oauth.scope.trips:read.description',          groupKey: 'oauth.scope.group.trips' },
   'trips:write':         { labelKey: 'oauth.scope.trips:write.label',         descriptionKey: 'oauth.scope.trips:write.description',         groupKey: 'oauth.scope.group.trips' },
   'trips:delete':        { labelKey: 'oauth.scope.trips:delete.label',        descriptionKey: 'oauth.scope.trips:delete.description',        groupKey: 'oauth.scope.group.trips' },

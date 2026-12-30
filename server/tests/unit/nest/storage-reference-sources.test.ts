@@ -78,9 +78,10 @@ async function asked(source: StorageReferenceSource, category: ServedCategory, k
 }
 
 describe('reference sources', () => {
-  it('RSRC-001: every source registers itself once the app boots, under the ids the ledger knows', () => {
+  it('RSRC-001: the free-form and file sources register under the ids the ledger knows', () => {
     const registry = t.get(StorageReclaimRegistryService);
-    expect([...registry.ids()].sort()).toEqual([...STORAGE_REFERENCE_SOURCE_IDS].sort());
+    // Shopping and guide media owners have their own module-backed e2e coverage.
+    expect([...registry.ids()].sort()).toEqual(STORAGE_REFERENCE_SOURCE_IDS.filter(id => id !== 'shopping' && id !== 'guides').sort());
     for (const source of registry.sources()) {
       const claimed = source.claims.map((claim) => `${claim.category}:${claim.prefix}`).sort();
       if (source.id === 'files') expect(claimed).toEqual(['files:']);

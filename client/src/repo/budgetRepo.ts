@@ -9,7 +9,8 @@ import type {
 } from '@trek/shared'
 import { budgetApi } from '../api/client'
 import { cacheReceiptsOf } from '../db/cacheReceipts'
-import { offlineDb, replaceTripRows } from '../db/offlineDb'
+import { offlineDb, replaceTripRows, waitingWrites } from '../db/offlineDb'
+import { layWaitingWrites } from '../db/waitingWrites'
 import { mutationQueue, generateUUID, nextTempId } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
@@ -120,13 +121,15 @@ export const budgetRepo = {
     return onlineThenCache(
       async () => {
         const result = await budgetApi.list(tripId)
-        void replaceTripRows('budgetItems', Number(tripId), result.items)
-        return result
+        const local = await offlineDb.budgetItems.where('trip_id').equals(Number(tripId)).toArray()
+        const items = layWaitingWrites('budgetItems', result.items, local, await waitingWrites(Number(tripId)))
+        await replaceTripRows('budgetItems', Number(tripId), result.items)
+        return { ...result, items }
       },
-      async () => ({
-        items: await offlineDb.budgetItems
-          .where('trip_id').equals(Number(tripId)).toArray(),
-      }),
+      async () => {
+        const items = await offlineDb.budgetItems.where('trip_id').equals(Number(tripId)).toArray()
+        return { items: layWaitingWrites('budgetItems', items, items, await waitingWrites(Number(tripId))) }
+      },
     )
   },
 

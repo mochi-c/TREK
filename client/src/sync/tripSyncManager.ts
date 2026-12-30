@@ -43,6 +43,7 @@ import { isNativeIos } from '../native/platform'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
 import { cachedTripAddons, tripAddonsRepo } from '../repo/tripAddonsRepo'
+import { cacheCustomTrip } from './customTripPrefetch'
 import { tripAddonsEntry, useTripAddonsStore } from '../store/tripAddonsStore'
 import { tripAddonEnabled } from '../utils/tripAddons'
 import { roadtripPreferencesResponseSchema, tripAddonsResponseSchema, type TripAddon } from '@trek/shared'
@@ -228,7 +229,16 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
     }))
   }
 
-  if (isCurrent() && settled.every(Boolean)) await offlineDb.syncMeta.update(tripId, { completedAt: Date.now() })
+  if (!isCurrent()) return
+  const customReady = await cacheCustomTrip(tripId, addonOn('packing'), isCurrent)
+    .catch(err => {
+      if (always) throw err
+      console.warn(`[sync] shopping/guides for trip ${tripId} not cached:`, err)
+      return false
+    })
+  if (isCurrent() && customReady && settled.every(Boolean)) {
+    await offlineDb.syncMeta.update(tripId, { completedAt: Date.now(), customCompletedAt: Date.now() })
+  }
 }
 
 /** Waits for an optional download; false when it left something out that another try may bring. */
@@ -410,7 +420,7 @@ async function withoutRecentlySynced(trips: Trip[]): Promise<Trip[]> {
   return trips.filter((_trip, index) => {
     const age = now - (metas[index]?.completedAt ?? 0)
     // A negative age is a clock that was set back: nothing to rely on.
-    return age < 0 || age >= START_SYNC_INTERVAL_MS
+    return !metas[index]?.customCompletedAt || age < 0 || age >= START_SYNC_INTERVAL_MS
   })
 }
 

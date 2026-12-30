@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const oauth: TranslationStrings = {
+  'oauth.scope.group.guides': 'Guides',
+  'oauth.scope.guides:read.label': 'View travel guides',
+  'oauth.scope.guides:read.description': 'Read saved guides, original links, static pages and linked places',
+  'oauth.scope.guides:write.label': 'Manage travel guides',
+  'oauth.scope.guides:write.description': 'Create, edit, delete guides and manage their place links',
   'oauth.scope.group.trips': 'Trips',
   'oauth.scope.group.places': 'Places',
   'oauth.scope.group.collections': 'Collections',

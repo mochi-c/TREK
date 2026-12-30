@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-19T16:49:10.840Z",
+  "results": [
+    {
+      "ids": "CL02,BY06,LK01,UX08",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC01,PC09",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/1.5",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/-1",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/unit/-12.35",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/total/-24.70",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC04,PC05",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "BY03,PC02,PC03,ST01,ST02,ST03,ST04",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC07",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC10",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC11",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "BG02",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX04",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST06,ST07",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX06",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "IT01",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH01,PH05,UX05",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH06",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST08",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "CL02,BY06,LK01,UX08",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC01,PC09",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/1.5",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/-1",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/unit/-12.35",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/total/-24.70",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC04,PC05",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "BY03,PC02,PC03,ST01,ST02,ST03,ST04",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC07",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC10",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC11",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "BG02",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX04",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST06,ST07",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX06",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "IT01",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH01,PH05,UX05",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PH06",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST08",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "phone",
+      "result": "PASS"
+    }
+  ]
+}

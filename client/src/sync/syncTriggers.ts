@@ -23,6 +23,7 @@ import { reloadTourVisits } from '../store/tourVisitStore'
 import { useTripAddonsStore } from '../store/tripAddonsStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAuthStore } from '../store/authStore'
+import { notifyCustomTrip } from './customTripEvents'
 
 const PERIODIC_MS = 30_000
 
@@ -68,6 +69,7 @@ async function refreshDueTrips(): Promise<void> {
 }
 
 function refreshTrips(tripIds: (number | string)[]): void {
+  tripIds.forEach(id => notifyCustomTrip(Number(id)))
   tripIds.forEach(id => _due.add(String(id)))
   refreshDueTrips().catch(console.error)
 }

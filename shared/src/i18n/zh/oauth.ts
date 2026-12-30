@@ -1,6 +1,11 @@
 import type { TranslationStrings } from '../types';
 
 const oauth: TranslationStrings = {
+  'oauth.scope.group.guides': '指南',
+  'oauth.scope.guides:read.label': '查看旅行指南',
+  'oauth.scope.guides:read.description': '读取保存的攻略、原始链接、静态页面及关联地点',
+  'oauth.scope.guides:write.label': '管理旅行指南',
+  'oauth.scope.guides:write.description': '创建、编辑、删除指南并管理地点关联',
   'oauth.scope.group.trips': '行程',
   'oauth.scope.group.places': '地点',
   'oauth.scope.group.collections': '收藏夹',

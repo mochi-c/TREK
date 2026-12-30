@@ -15,6 +15,8 @@ describe('DayPlanPlaceSubline', () => {
     );
     const description = screen.getByText('Old town walk').closest('.collab-note-md');
     expect(description?.className.split(' ')).toEqual(expect.arrayContaining(['text-content-faint', 'trek-fade-end']));
+    expect(screen.queryByText(/At a regular stop/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/A tour can wrap/)).not.toBeInTheDocument();
   });
 
   describe('which way a tour of the day runs', () => {

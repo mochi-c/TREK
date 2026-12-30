@@ -25,6 +25,7 @@ import { useReservationDetailPlugins } from './bookings/useReservationDetailPlug
 import { useBookingActions } from './bookings/useBookingActions'
 import { bookingsCsv, bookingsFileName } from './bookings/bookingsExport'
 import { downloadBlob } from '../../utils/fileDownload'
+import { TRIP_TAB_CARD_GRID, TRIP_TAB_CONTENT, TRIP_TAB_HEADER } from '../shared/TripTabChrome'
 
 interface ReservationsPanelProps {
   tripId: number
@@ -60,7 +61,7 @@ interface ReservationsPanelProps {
 }
 
 // Cards take a quarter of the row at most, so a wide screen shows four and a narrow one fewer.
-const CARD_GRID = 'grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(max(300px,calc((100%_-_42px)/4)),1fr))]'
+const CARD_GRID = TRIP_TAB_CARD_GRID
 
 /** The empty state's call-to-action buttons — same shape as the toolbar's. */
 const CTA_STYLE: CSSProperties = {
@@ -272,7 +273,7 @@ export default function ReservationsPanel({
 
   return (
     <div className="flex h-full flex-col font-[family-name:var(--font-system)]">
-      <div className="px-7 pt-6 max-md:px-4 max-md:pt-4">
+      <div className={TRIP_TAB_HEADER}>
         <BookingsHeader
           title={t(titleKey)}
           total={reservations.length}
@@ -317,7 +318,7 @@ export default function ReservationsPanel({
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-20 pt-6 max-md:px-4">{content}</div>
+      <div className={TRIP_TAB_CONTENT}>{content}</div>
 
       {detail}
 

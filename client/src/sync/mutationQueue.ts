@@ -9,7 +9,10 @@ import { offlineDb, MUTATION_SCHEMA_VERSION, waitingWrites } from '../db/offline
 import { entityKey, holdEntity, isFromNewerFormat, waitsBehind } from '../db/waitingWrites'
 import { cacheTourAnswer } from '../db/cacheTour'
 import { apiClient } from '../api/client'
-import { isAuthed } from './authGate'
+import { customRequestBody } from '../api/customTrip'
+import { remapCustomReferences } from '../db/customTripCache'
+import { reconcileCustomWrite } from '../db/reconcileCustomWrite'
+import { isAuthed, trackSyncSession } from './authGate'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs } from './offlinePrefs'
 import { randomId } from '../utils/randomId'
@@ -138,6 +141,9 @@ async function applyServerEntity(mutation: QueuedMutation, server: unknown): Pro
  * server refused it for good. A tour is a place plus its facet, so both go.
  */
 async function dropTempRows(mutation: QueuedMutation): Promise<void> {
+  if (mutation.custom?.kind === 'item' && mutation.custom.expenseId) {
+    await offlineDb.budgetItems.delete(mutation.custom.expenseId)
+  }
   if (mutation.method === 'DELETE' || mutation.tempId === undefined || !mutation.resource) return
   if (mutation.resource === 'tours') {
     await offlineDb.places.delete(mutation.tempId)
@@ -176,6 +182,7 @@ async function remapTempId(mutation: QueuedMutation, realId: number, idMap: Map<
       m.tempEntityId = undefined
     })
   const learned = new Map([[tempId, realId]])
+  await remapCustomReferences(mutation.tripId, learned)
   await offlineDb.mutationQueue
     .where('tripId')
     .equals(mutation.tripId)
@@ -191,7 +198,7 @@ const TEMP_REF_FIELDS = ['place_id', 'reservation_id', 'accommodation_id'] as co
 // booking creates alongside names its place.
 const TEMP_REF_OBJECTS = ['create_accommodation'] as const
 // Resources whose writes carry no version token (see the 409 branch of the flush).
-const UNVERSIONED_RESOURCES = new Set(['assignments', 'days', 'dayNotes', 'tourStationVisits'])
+const UNVERSIONED_RESOURCES = new Set(['assignments', 'days', 'dayNotes', 'tourStationVisits', 'shopping', 'guides'])
 // A new order of a day's visits can name visits created offline.
 const TEMP_REF_LISTS = ['orderedIds'] as const
 // The 404s of a walk's mark that name a part of it that is gone: the trip, the
@@ -550,6 +557,7 @@ export const mutationQueue = {
    * the trips it tried a write of to `sent`.
    */
   async _flushPass(sent: Set<number>): Promise<boolean> {
+    const isCurrent = trackSyncSession()
     const release = await acquireFlushLock()
     // tempId → realId learned during this flush, so a dependent edit/delete
     // queued against an offline-created entity (still holding the negative id)
@@ -585,12 +593,15 @@ export const mutationQueue = {
       // tries it again or discards it. Grows as writes park during this pass.
       const heldEntities = await parkedEntities()
 
-      for (const mutation of pending) {
+      for (const original of pending) {
+        // Earlier creates also rewrite multipart/photo references durably.
+        const mutation = original.custom ? await offlineDb.mutationQueue.get(original.id) : original
+        if (!mutation) continue
         // Re-checked every pass, not just on entry: this loop writes server
         // responses straight into Dexie, and after a logout the proxy points at
         // the shared anonymous database. A flush that started before logout
         // would otherwise seed it with the previous account's rows.
-        if (!isAuthed()) break
+        if (!isCurrent()) break
         if (blockedTrips.has(mutation.tripId)) continue
         if (waitsBehind(heldEntities, mutation)) continue
         // Queued by a newer build: not sent, not marked, not dropped. It keeps
@@ -623,7 +634,7 @@ export const mutationQueue = {
         }
         // Placeholder still unresolved → the create it depended on is gone
         // (failed or missing). Surface it as failed rather than firing a 404.
-        if (reqUrl.includes('{id}')) {
+        if (/\{[^}]+\}/.test(reqUrl)) {
           await offlineDb.mutationQueue.update(mutation.id, {
             status: 'failed',
             attempts: mutation.attempts + 1,
@@ -643,13 +654,17 @@ export const mutationQueue = {
           const tokenKey = mutation.resource !== undefined && reqEntityId !== undefined ? `${mutation.resource}:${reqEntityId}` : undefined
           const baseToken = (tokenKey && tokenMap.get(tokenKey)) || mutation.baseUpdatedAt
           if (baseToken) headers['X-Base-Updated-At'] = baseToken
+          if (mutation.attachments) headers['Content-Type'] = 'multipart/form-data'
           const response = await apiClient.request({
             method: mutation.method,
             url: reqUrl,
-            data: bodyToSend(mutation.body, idMap),
+            data: mutation.custom ? customRequestBody(mutation) : bodyToSend(mutation.body, idMap),
             headers,
+            timeout: mutation.attachments ? 60_000 : undefined,
           })
 
+          if (!isCurrent()) break
+          await reconcileCustomWrite(mutation, response.data)
           if (mutation.resource === 'roadtripPreferences') {
             const saved = roadtripPreferencesResponseSchema.parse(response.data)
             await offlineDb.roadtripPreferences.put(saved)
@@ -718,6 +733,7 @@ export const mutationQueue = {
 
           await offlineDb.mutationQueue.delete(mutation.id)
         } catch (err: unknown) {
+          if (!isCurrent()) break
           const httpStatus = (err as { response?: { status: number } })?.response?.status
 
           // A DELETE of something the server no longer has did what it set out
@@ -875,9 +891,11 @@ export const mutationQueue = {
    * later writes that waited behind a parked one are sent right away.
    */
   async discardFailed(): Promise<void> {
+    const failed = await offlineDb.mutationQueue.where('status').equals('failed').toArray()
     await offlineDb.mutationQueue.where('status').equals('failed').delete()
     await userMutationQueue.discardFailed()
     await this.flush()
+    _sentHook?.([...new Set(failed.map(m => m.tripId))])
   },
 
   /** Count unresolved sync conflicts (offline edits the server rejected as stale). */

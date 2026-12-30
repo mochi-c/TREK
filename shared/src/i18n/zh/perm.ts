@@ -29,6 +29,8 @@ const perm: TranslationStrings = {
   'perm.action.reservation_edit': '管理预订',
   'perm.action.budget_edit': '管理预算',
   'perm.action.packing_edit': '管理行李清单',
+  'perm.action.guide_edit': '管理旅行指南',
+  'perm.actionHint.guide_edit': '谁可以保存、编辑、删除攻略及管理地点关联',
   'perm.action.collab_edit': '协作（笔记、投票、聊天）',
   'perm.action.share_manage': '管理分享链接',
   'perm.actionHint.trip_create': '谁可以创建新旅行',

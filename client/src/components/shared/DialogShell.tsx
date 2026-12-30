@@ -26,6 +26,8 @@ export interface DialogShellProps {
   labelledBy: string
   /** 520 px for a single question, 600 px for a detail, 720 px for an editor, 960 px for one in two columns. */
   width?: keyof typeof PANEL_WIDTH
+  /** A content-dependent width inside the selected maximum, e.g. a photo note. */
+  panelStyle?: CSSProperties
   /** Fill the available height when the body is a browser with its own scrolling area. */
   fillHeight?: boolean
   /** 'top' pins the upper edge, so a dialog whose content changes height does not jump. */
@@ -93,7 +95,7 @@ export function DialogShell({ open = true, ...frame }: DialogShellProps) {
 /** The dialog's form, which a submit button in the footer sits outside of. */
 const DialogFormContext = createContext<string | undefined>(undefined)
 
-function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false, align = 'center', blocked = false, covered = false, front = false, header, footer, onSubmit, children, bodyClassName, onPaste, discardGuard }: Omit<DialogShellProps, 'open'>) {
+function DialogFrame({ onClose, labelledBy, width = 'detail', panelStyle, fillHeight = false, align = 'center', blocked = false, covered = false, front = false, header, footer, onSubmit, children, bodyClassName, onPaste, discardGuard }: Omit<DialogShellProps, 'open'>) {
   const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
   const pressedOn = useRef<EventTarget | null>(null)
@@ -160,6 +162,7 @@ function DialogFrame({ onClose, labelledBy, width = 'detail', fillHeight = false
         role="dialog"
         aria-labelledby={labelledBy}
         tabIndex={-1}
+        style={panelStyle}
         onPaste={onPaste}
         onKeyDownCapture={e => {
           markStart()

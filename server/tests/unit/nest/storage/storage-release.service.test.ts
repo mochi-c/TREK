@@ -74,7 +74,7 @@ let failWith: Error | null;
 
 function fakeSource(id: StorageReferenceSourceId): StorageReferenceSource {
   const categories: readonly ServedCategory[] =
-    id === 'auth' ? ['avatars'] : id === 'files' ? ['files'] : STORAGE_RECLAIMABLE_CATEGORIES;
+    id === 'auth' ? ['avatars'] : ['files', 'shopping', 'guides'].includes(id) ? ['files'] : STORAGE_RECLAIMABLE_CATEGORIES;
   return {
     id,
     claims: categories.map((category): StorageReferenceClaim => ({ category, prefix: '' })),

@@ -9,7 +9,7 @@ import ConfirmDialog from '../shared/ConfirmDialog';
  * row. The hook holds the expense being asked about and renders the dialog for
  * it; the delete itself stays with the caller.
  */
-export function useExpenseDeleteConfirm(items: BudgetItem[], onDelete: (id: number) => Promise<unknown>) {
+export function useExpenseDeleteConfirm(items: BudgetItem[], onDelete: (id: number) => Promise<unknown>, front = false) {
   const { t } = useTranslation();
   const [target, setTarget] = useState<BudgetItem | null>(null);
 
@@ -20,6 +20,7 @@ export function useExpenseDeleteConfirm(items: BudgetItem[], onDelete: (id: numb
   const dialog = (
     <ConfirmDialog
       isOpen={target !== null}
+      front={front}
       onClose={() => setTarget(null)}
       title={t('costs.confirm.deleteTitle')}
       message={t(hasReceipts ? 'costs.confirm.deleteBodyReceipts' : 'costs.confirm.deleteBody', {

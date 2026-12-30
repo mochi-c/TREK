@@ -61,6 +61,8 @@ const HISTORY: Record<number, StoreSpec> = {
   16: { tripAddons: 'tripId' },
   17: { atlasSnapshot: 'part', userMutationQueue: 'id, status, createdAt, entity' },
   18: { accountSettings: 'key' },
+  19: { shoppingStates: 'tripId' },
+  20: { guidesStates: 'tripId' },
 };
 
 const HISTORY_VERSIONS = Object.keys(HISTORY)
@@ -169,6 +171,8 @@ function rowsAt(version: number): Record<string, Record<string, unknown>> {
       key: 'account',
       settings: { map_provider: 'maplibre-gl', maplibre_style: 'https://tiles.openfreemap.org/styles/bright' },
     },
+    shoppingStates: { tripId: 1, state: { lists: [], items: [], targets: [], buyers: [] } },
+    guidesStates: { tripId: 1, state: { guides: [], targets: [] } },
   };
   const tables = schemaAt(version);
   return Object.fromEntries(Object.entries(all).filter(([table]) => table in tables));
@@ -473,6 +477,23 @@ const UPGRADE_CASES: Record<number, UpgradeCase> = {
       expect((await db.accountSettings.get('account'))?.settings).toEqual({ map_provider: 'maplibre-gl' });
       // The account queue from v17 is untouched by the new table.
       expect(await db.userMutationQueue.count()).toBe(1);
+    },
+  },
+  19: {
+    intent: 'adds shopping snapshots while retaining older cached trip data',
+    check: async db => {
+      expect(await db.shoppingStates.count()).toBe(0);
+      await db.shoppingStates.put({ tripId: 1, state: { lists: [], items: [], targets: [], buyers: [] } });
+      expect(await db.shoppingStates.count()).toBe(1);
+    },
+  },
+  20: {
+    intent: 'adds guide snapshots and preserves the shopping cache',
+    check: async db => {
+      expect(await db.guidesStates.count()).toBe(0);
+      expect(await db.shoppingStates.count()).toBe(1);
+      await db.guidesStates.put({ tripId: 1, state: { guides: [], targets: [{ place_id: 21, name: 'Belem' }] } });
+      expect((await db.guidesStates.get(1))?.state.targets[0].place_id).toBe(21);
     },
   },
 };

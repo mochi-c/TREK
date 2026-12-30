@@ -1,0 +1,404 @@
+[
+  {
+    "view": "desktop-light",
+    "case": "UI01",
+    "result": "PASS",
+    "evidence": "Three separate actions are horizontally aligned to the right of item content."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI02",
+    "result": "PASS",
+    "evidence": "No page or item overflow."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI03",
+    "result": "PASS",
+    "evidence": "Purchased fold defaults closed, expands and collapses."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI04",
+    "result": "PASS",
+    "evidence": "Search reveals matching purchased records."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI05",
+    "result": "PASS",
+    "evidence": "My buyer filter and All display the correct records."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI06",
+    "result": "PASS",
+    "evidence": "Lists switch without changing records."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI07",
+    "result": "PASS",
+    "evidence": "Keyboard opens details and Close returns to the same list without editing."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI08",
+    "result": "PASS",
+    "evidence": "Right binding action opens its dedicated editor."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI09",
+    "result": "PASS",
+    "evidence": "Right editor action works; Purchased stays inline with quantity."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI10",
+    "result": "PASS",
+    "evidence": "Completion confirms first, quantity/price convert, Cancel keeps the original."
+  },
+  {
+    "view": "desktop-light",
+    "case": "UI12",
+    "result": "PASS",
+    "evidence": "No browser runtime errors."
+  },
+  {
+    "view": "desktop-light",
+    "case": "TODO01",
+    "result": "PASS",
+    "evidence": "Shared sidebar CSS highlights hover without changing the active filter."
+  },
+  {
+    "view": "desktop-light",
+    "case": "TODO02",
+    "result": "PASS",
+    "evidence": "Shared 20 px checkbox completes/restores the task through UI, writes verified, without opening details."
+  },
+  {
+    "view": "desktop-light",
+    "case": "TODO03",
+    "result": "PASS",
+    "evidence": "Native task detail still opens normally."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI01",
+    "result": "PASS",
+    "evidence": "Three separate actions are horizontally aligned to the right of item content."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI02",
+    "result": "PASS",
+    "evidence": "No page or item overflow."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI03",
+    "result": "PASS",
+    "evidence": "Purchased fold defaults closed, expands and collapses."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI04",
+    "result": "PASS",
+    "evidence": "Search reveals matching purchased records."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI05",
+    "result": "PASS",
+    "evidence": "My buyer filter and All display the correct records."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI06",
+    "result": "PASS",
+    "evidence": "Lists switch without changing records."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI07",
+    "result": "PASS",
+    "evidence": "Keyboard opens details and Close returns to the same list without editing."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI08",
+    "result": "PASS",
+    "evidence": "Right binding action opens its dedicated editor."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI09",
+    "result": "PASS",
+    "evidence": "Right editor action works; Purchased stays inline with quantity."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI10",
+    "result": "PASS",
+    "evidence": "Completion confirms first, quantity/price convert, Cancel keeps the original."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI11",
+    "result": "PASS",
+    "evidence": "Real Chromium touch full swipe opens purchase confirmation without writing."
+  },
+  {
+    "view": "phone-light",
+    "case": "UI12",
+    "result": "PASS",
+    "evidence": "No browser runtime errors."
+  },
+  {
+    "view": "phone-light",
+    "case": "TODO03",
+    "result": "PASS",
+    "evidence": "Native task detail still opens normally."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI01",
+    "result": "PASS",
+    "evidence": "Three separate actions are horizontally aligned to the right of item content."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI02",
+    "result": "PASS",
+    "evidence": "No page or item overflow."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI03",
+    "result": "PASS",
+    "evidence": "Purchased fold defaults closed, expands and collapses."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI04",
+    "result": "PASS",
+    "evidence": "Search reveals matching purchased records."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI05",
+    "result": "PASS",
+    "evidence": "My buyer filter and All display the correct records."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI06",
+    "result": "PASS",
+    "evidence": "Lists switch without changing records."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI07",
+    "result": "PASS",
+    "evidence": "Keyboard opens details and Close returns to the same list without editing."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI08",
+    "result": "PASS",
+    "evidence": "Right binding action opens its dedicated editor."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI09",
+    "result": "PASS",
+    "evidence": "Right editor action works; Purchased stays inline with quantity."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI10",
+    "result": "PASS",
+    "evidence": "Completion confirms first, quantity/price convert, Cancel keeps the original."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "UI12",
+    "result": "PASS",
+    "evidence": "No browser runtime errors."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "TODO01",
+    "result": "PASS",
+    "evidence": "Shared sidebar CSS highlights hover without changing the active filter."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "TODO02",
+    "result": "PASS",
+    "evidence": "Shared 20 px checkbox completes/restores the task through UI, writes verified, without opening details."
+  },
+  {
+    "view": "desktop-dark",
+    "case": "TODO03",
+    "result": "PASS",
+    "evidence": "Native task detail still opens normally."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI01",
+    "result": "PASS",
+    "evidence": "Three separate actions are horizontally aligned to the right of item content."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI02",
+    "result": "PASS",
+    "evidence": "No page or item overflow."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI03",
+    "result": "PASS",
+    "evidence": "Purchased fold defaults closed, expands and collapses."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI04",
+    "result": "PASS",
+    "evidence": "Search reveals matching purchased records."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI05",
+    "result": "PASS",
+    "evidence": "My buyer filter and All display the correct records."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI06",
+    "result": "PASS",
+    "evidence": "Lists switch without changing records."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI07",
+    "result": "PASS",
+    "evidence": "Keyboard opens details and Close returns to the same list without editing."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI08",
+    "result": "PASS",
+    "evidence": "Right binding action opens its dedicated editor."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI09",
+    "result": "PASS",
+    "evidence": "Right editor action works; Purchased stays inline with quantity."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI10",
+    "result": "PASS",
+    "evidence": "Completion confirms first, quantity/price convert, Cancel keeps the original."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI11",
+    "result": "PASS",
+    "evidence": "Real Chromium touch full swipe opens purchase confirmation without writing."
+  },
+  {
+    "view": "phone-dark",
+    "case": "UI12",
+    "result": "PASS",
+    "evidence": "No browser runtime errors."
+  },
+  {
+    "view": "phone-dark",
+    "case": "TODO03",
+    "result": "PASS",
+    "evidence": "Native task detail still opens normally."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI01",
+    "result": "PASS",
+    "evidence": "Three separate actions are horizontally aligned to the right of item content."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI02",
+    "result": "PASS",
+    "evidence": "No page or item overflow."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI03",
+    "result": "PASS",
+    "evidence": "Purchased fold defaults closed, expands and collapses."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI04",
+    "result": "PASS",
+    "evidence": "Search reveals matching purchased records."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI05",
+    "result": "PASS",
+    "evidence": "My buyer filter and All display the correct records."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI06",
+    "result": "PASS",
+    "evidence": "Lists switch without changing records."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI07",
+    "result": "PASS",
+    "evidence": "Keyboard opens details and Close returns to the same list without editing."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI08",
+    "result": "PASS",
+    "evidence": "Right binding action opens its dedicated editor."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI09",
+    "result": "PASS",
+    "evidence": "Right editor action works; Purchased stays inline with quantity."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI10",
+    "result": "PASS",
+    "evidence": "Completion confirms first, quantity/price convert, Cancel keeps the original."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI11",
+    "result": "PASS",
+    "evidence": "Real Chromium touch full swipe opens purchase confirmation without writing."
+  },
+  {
+    "view": "phone-light-320",
+    "case": "UI12",
+    "result": "PASS",
+    "evidence": "No browser runtime errors."
+  },
+  {
+    "view": "all",
+    "case": "DATA01",
+    "result": "PASS",
+    "evidence": "Every shopping record equals its initial state after the UI checks."
+  }
+]

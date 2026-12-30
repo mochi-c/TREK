@@ -1,0 +1,4 @@
+services:
+  app:
+    image: trek:homelab-5.3.1-offline
+    pull_policy: never

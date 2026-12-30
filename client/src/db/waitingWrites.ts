@@ -12,7 +12,7 @@ import type { QueuedMutation } from './offlineDb';
  * it (see mutationQueue's flush). Rows queued before the stamp existed carry
  * none and read as format 1.
  */
-export const MUTATION_SCHEMA_VERSION = 1;
+export const MUTATION_SCHEMA_VERSION = 2;
 
 /**
  * The entity a queued write targets, as `resource:id`. A create is keyed by its
@@ -70,6 +70,7 @@ export function waitingOf(rows: QueuedMutation[]): QueuedMutation[] {
 const WRITTEN_BY: Record<string, string[]> = {
   days: ['days', 'assignments', 'dayAssignments', 'dayNotes'],
   places: ['places', 'tours'],
+  budgetItems: ['budgetItems', 'shopping'],
 };
 
 /** The tables of the writes that name no resource, a new order of a list, by the part of the trip they are sent to. */
@@ -113,16 +114,20 @@ export function layWaitingWrites<T extends { id: number }>(
     });
   }
 
-  const written = new Set(own.map((m) => m.entityId ?? m.tempId));
+  const written = new Set(own.map((m) => table === 'budgetItems' && m.custom?.kind === 'item'
+    ? m.custom.expenseId ?? m.custom.budgetDeleteId : m.entityId ?? m.tempId));
   // Letting go of a tour's packing list is a DELETE too, but not one of its place.
   const deleted = new Set(
     own.filter((m) => m.method === 'DELETE' && (m.resource ?? table) === table).map((m) => m.entityId)
   );
+  if (table === 'budgetItems') {
+    for (const m of own) if (m.custom?.kind === 'item' && m.custom.budgetDeleteId) deleted.add(m.custom.budgetDeleteId);
+  }
   // A new order is one write for many rows and names none of them.
   const all = written.has(undefined);
   const listed = new Set(rows.map((row) => row.id));
   return [
-    ...local.filter((row) => written.has(row.id) && !listed.has(row.id)),
+    ...local.filter((row) => written.has(row.id) && !listed.has(row.id) && !deleted.has(row.id)),
     ...rows
       .filter((row) => !deleted.has(row.id))
       .map((row) => (all || written.has(row.id) ? (stored.get(row.id) ?? row) : row)),

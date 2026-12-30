@@ -11,6 +11,7 @@ import { PopoverItem } from '../../Packing/PackingPopover'
 import { Tooltip } from '../../shared/Tooltip'
 import { typeInfo, type BookingsView, type GroupBy, type SortBy, type StatusFilter } from './bookingsModel'
 import { CountPill, fs } from './bookingParts'
+import { TripTabToolbar, TRIP_TAB_PRIMARY, TRIP_TAB_SEARCH, TRIP_TAB_TITLE } from '../../shared/TripTabChrome'
 
 export interface BookingsHeaderProps {
   title: string
@@ -78,13 +79,13 @@ export default function BookingsHeader(p: BookingsHeaderProps) {
   const exportLabel = p.filtering ? t('reservations.exportCsvFiltered', { shown: p.shown, total: p.total }) : t('reservations.exportCsv')
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface-tertiary py-3 ps-[22px] pe-3">
-      <h2 className="m-0 shrink-0 text-subtitle font-semibold tracking-[-0.01em] text-content">{p.title}</h2>
+    <TripTabToolbar>
+      <h2 className={TRIP_TAB_TITLE}>{p.title}</h2>
       <span className="flex-1" />
 
       {hasEntries && (
         <>
-          <label className="flex h-9 w-[200px] items-center gap-2 rounded-[10px] bg-surface-card px-3 text-content-faint focus-within:ring-2 focus-within:ring-accent">
+          <label className={TRIP_TAB_SEARCH}>
             <Search size={14} strokeWidth={2} className="flex-none" />
             <input
               ref={searchRef}
@@ -143,12 +144,12 @@ export default function BookingsHeader(p: BookingsHeaderProps) {
               <button type="button" onClick={p.onAirTrail} aria-label={t('reservations.airtrail.title')} className={BAR_BTN}><Plane size={15} strokeWidth={2} /></button>
             </Tooltip>
           )}
-          <button type="button" onClick={p.onAdd} className="inline-flex h-9 flex-none items-center gap-1.5 rounded-[10px] bg-accent px-3.5 font-medium text-accent-text hover:opacity-90" style={fs(13, 'body')}>
+          <button type="button" onClick={p.onAdd} className={TRIP_TAB_PRIMARY} style={fs(13, 'body')}>
             <Plus size={14} strokeWidth={2.5} />{p.addLabel}
           </button>
         </>
       )}
-    </div>
+    </TripTabToolbar>
   )
 }
 

@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string
   cancelLabel?: string
   danger?: boolean
+  /** Place a nested question above a foreground editor. */
+  front?: boolean
   /** Extra content under the message, such as a list of what the action takes with it. */
   children?: ReactNode
 }
@@ -61,6 +63,7 @@ function ConfirmDialogFrame({
   confirmLabel,
   cancelLabel,
   danger = true,
+  front = false,
   children,
   closing = false,
 }: ConfirmDialogProps & { closing?: boolean }) {
@@ -97,7 +100,7 @@ function ConfirmDialogFrame({
       // keyboard routes out of the dialog.
       role="presentation"
       className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 trek-backdrop-enter bg-[rgba(15,23,42,0.5)] ${closing ? 'trek-backdrop-exit pointer-events-none' : ''}`}
-      style={{ paddingBottom: 'var(--bottom-nav-h)' }}
+      style={{ paddingBottom: 'var(--bottom-nav-h)', zIndex: front ? 'calc(var(--z-toast) - 1)' : undefined }}
       onClick={onClose}
     >
       {isPhone ? (

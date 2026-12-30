@@ -1,4 +1,6 @@
 import ChargingInfo from '../Roadtrip/ChargingInfo'
+import { ShoppingPlaceSection } from '../Shopping/ShoppingPlaceSection'
+import { GuidePlaceSection } from '../Guides/GuidePlaceSection'
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import { safeHttpUrl } from '../../utils/safeUrl'
@@ -404,6 +406,8 @@ export default function PlaceInspector({
             </div>
           )}
           {roadtripActive && place.stop_type === 'charging' && <ChargingInfo placeId={place.id} />}
+          {mode === 'trip' && trip?.id && <ShoppingPlaceSection tripId={trip.id} placeId={place.id} hideWhenEmpty />}
+          {mode === 'trip' && trip?.id && <GuidePlaceSection tripId={trip.id} placeId={place.id} />}
 
           {description && (
             <DialogSection icon={Text} className="flex-none" label={t('places.formDescription')}>
@@ -934,4 +938,3 @@ function PlaceExtras({ openingHours, weekdayIndex, hoursExpanded, setHoursExpand
     </div>
   )
 }
-

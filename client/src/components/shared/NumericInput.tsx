@@ -33,6 +33,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | '
   mode?: NumericMode
   /** Escape hatch for a field that must not steal the caret (none today). */
   selectOnFocus?: boolean
+  /** Keep invalid input visible when the caller validates it instead of stripping characters. */
+  sanitize?: boolean
   /**
    * Accessible name for a sign toggle rendered beside the field. Set it on a signed
    * money field: iOS draws inputMode="decimal" as a pad with digits, separator and
@@ -71,7 +73,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | '
  * others on blur. This owns only the part that was uniformly broken.
  */
 export function NumericInput({
-  value, onValueChange, mode = 'integer', selectOnFocus = true, onFocus, inputMode, signToggleLabel, ref, ...rest
+  value, onValueChange, mode = 'integer', selectOnFocus = true, sanitize = true, onFocus, inputMode, signToggleLabel, ref, ...rest
 }: Props) {
   // Set while a deferred select() is queued; any input in that window cancels it.
   const selectPending = useRef(false)
@@ -88,7 +90,7 @@ export function NumericInput({
         value={value ?? ''}
         onChange={e => {
           selectPending.current = false
-          onValueChange(SANITIZERS[mode](e.target.value))
+          onValueChange(sanitize ? SANITIZERS[mode](e.target.value) : e.target.value)
         }}
         onFocus={e => {
           if (selectOnFocus) {

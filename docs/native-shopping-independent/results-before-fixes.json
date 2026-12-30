@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-19T16:41:04.069Z",
+  "results": [
+    {
+      "ids": "CL02,BY06,LK01,UX08",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC01,PC09",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/1.5",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\nExpected: \"1.5\"\nReceived: \"15\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\n    14 × locator resolved to <input min=\"1\" max=\"9999\" value=\"15\" type=\"text\" inputmode=\"numeric\" aria-invalid=\"false\" class=\"trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50\"/>\n       - unexpected value \"15\"\n"
+    },
+    {
+      "ids": "PC08/quantity/-1",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\nExpected: \"-1\"\nReceived: \"1\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\n    14 × locator resolved to <input min=\"1\" value=\"1\" max=\"9999\" type=\"text\" inputmode=\"numeric\" aria-invalid=\"false\" class=\"trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50\"/>\n       - unexpected value \"1\"\n"
+    },
+    {
+      "ids": "PC08/unit/-12.35",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true })\nExpected: \"-12.35\"\nReceived: \"12.35\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true })\n    14 × locator resolved to <input min=\"0\" step=\"0.01\" type=\"text\" value=\"12.35\" max=\"100000000\" inputmode=\"decimal\" aria-invalid=\"false\" class=\"trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50\"/>\n       - unexpected value \"12.35\"\n"
+    },
+    {
+      "ids": "PC08/total/-24.70",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\nExpected: \"-24.70\"\nReceived: \"24.70\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\n    14 × locator resolved to <input min=\"0\" step=\"0.01\" type=\"text\" value=\"24.70\" inputmode=\"decimal\" aria-invalid=\"false\" class=\"trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50\"/>\n       - unexpected value \"24.70\"\n"
+    },
+    {
+      "ids": "PC04,PC05",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "BY03,PC02,PC03,ST01,ST02,ST03,ST04",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC07",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC10",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC11",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 0"
+    },
+    {
+      "ids": "BG02",
+      "platform": "desktop",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\nExpected: \"24.7\"\nReceived: \"39.7\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\n    14 × locator resolved to <input type=\"text\" value=\"39.7\" inputmode=\"decimal\" class=\"trek-form-control block w-full min-w-0 rounded-[10px] border border-edge bg-surface-input px-3 py-2 text-[length:calc(13px*var(--fs-scale-body,1))] text-content outline-none placeholder:text-content-faint trek-field-focus disabled:cursor-default disabled:opacity-50\"/>\n       - unexpected value \"39.7\"\n"
+    },
+    {
+      "ids": "UX04",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST06,ST07",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX06",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "desktop",
+      "result": "PASS"
+    },
+    {
+      "ids": "CL02,BY06,LK01,UX08",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC01,PC09",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC08/quantity/1.5",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\nExpected: \"1.5\"\nReceived: \"15\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\n    14 × locator resolved to <input min=\"1\" max=\"9999\" value=\"15\" type=\"text\" inputmode=\"numeric\" aria-invalid=\"false\" class=\"min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink outline-none trek-field-focus box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted\"/>\n       - unexpected value \"15\"\n"
+    },
+    {
+      "ids": "PC08/quantity/-1",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\nExpected: \"-1\"\nReceived: \"1\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Quantity', exact: true })\n    14 × locator resolved to <input min=\"1\" value=\"1\" max=\"9999\" type=\"text\" inputmode=\"numeric\" aria-invalid=\"false\" class=\"min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink outline-none trek-field-focus box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted\"/>\n       - unexpected value \"1\"\n"
+    },
+    {
+      "ids": "PC08/unit/-12.35",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true })\nExpected: \"-12.35\"\nReceived: \"12.35\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Purchase unit price · SGD', exact: true })\n    14 × locator resolved to <input min=\"0\" step=\"0.01\" type=\"text\" value=\"12.35\" max=\"100000000\" inputmode=\"decimal\" aria-invalid=\"false\" class=\"min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink outline-none trek-field-focus box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted\"/>\n       - unexpected value \"12.35\"\n"
+    },
+    {
+      "ids": "PC08/total/-24.70",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\nExpected: \"-24.70\"\nReceived: \"24.70\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Complete purchase', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\n    14 × locator resolved to <input min=\"0\" step=\"0.01\" type=\"text\" value=\"24.70\" inputmode=\"decimal\" aria-invalid=\"false\" class=\"min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink outline-none trek-field-focus box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted\"/>\n       - unexpected value \"24.70\"\n"
+    },
+    {
+      "ids": "PC04,PC05",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "BY03,PC02,PC03,ST01,ST02,ST03,ST04",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(received).toMatchObject(expected)\n\n- Expected  - 1\n+ Received  + 1\n\n@@ -9,8 +9,8 @@\n    ],\n    \"buyer_ids\": Array [\n      9,\n    ],\n    \"expected_price\": 12.5,\n-   \"purchased\": false,\n+   \"purchased\": true,\n    \"quantity\": 4,\n  }"
+    },
+    {
+      "ids": "PC07",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC10",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "PC11",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "BG02",
+      "platform": "phone",
+      "result": "FAIL",
+      "detail": "expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\nExpected: \"24.7\"\nReceived: \"39.7\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Add as expense to budget', exact: true }).getByRole('textbox', { name: 'Total amount · SGD', exact: true })\n    14 × locator resolved to <input type=\"text\" value=\"39.7\" inputmode=\"decimal\" class=\"min-w-0 rounded-xl border border-m-rowbr bg-m-sheetop text-control font-medium text-m-ink outline-none trek-field-focus box-border min-h-11 w-full px-3 py-2 placeholder:text-m-muted\"/>\n       - unexpected value \"39.7\"\n"
+    },
+    {
+      "ids": "UX04",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ST06,ST07",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "UX06",
+      "platform": "phone",
+      "result": "PASS"
+    },
+    {
+      "ids": "ENV01",
+      "platform": "phone",
+      "result": "PASS"
+    }
+  ]
+}
