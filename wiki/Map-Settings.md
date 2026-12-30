@@ -10,7 +10,7 @@ The Map tab controls which map engine and tile source TREK uses in the Trip Plan
 
 Open the user menu in the top navigation bar, select **Settings**, then the **Map** tab. Unlike the General tab, changes here are not saved as you make them — click **Save Map** when you are done.
 
-Some map display options are not on this tab but on the **General** tab under **Travel & map**, and save as you change them: **Booking route labels**, **Always show booking routes**, **Compact markers for unplanned places** and **Explore places on the map**. See [Display-Settings](Display-Settings).
+Some map display options are not on this tab but on the **General** tab under **Travel & map**, and save as you change them: **Booking route labels**, **Always show booking routes**, **A colour for each leg**, **Compact markers for unplanned places** and **Explore places on the map**. See [Display-Settings](Display-Settings).
 
 ## Map provider
 
@@ -72,9 +72,12 @@ never stored inside the tile URL itself, so switching keys later does not break 
 Other providers are unaffected, and a keyless CARTO template is treated as "not configured" so the map falls back to
 OpenFreeMap instead of drawing watermarked tiles. Save a key and your template is kept as you entered it.
 
-Offline pre-download works on every built-in preset: OpenFreeMap, CARTO, the Amap presets, Stadia Smooth and the two
-OpenStreetMap presets. The OpenStreetMap tile servers do not permit bulk downloading under their usage policy, so for a
-trip you keep offline prefer OpenFreeMap, CARTO with a key or the Amap presets.
+Offline pre-download works on OpenFreeMap, CARTO, the Amap presets, Stadia Smooth and OpenStreetMap DE. Offline, an
+OpenFreeMap map is drawn in Positron, or Dark in the dark theme, so another OpenFreeMap style such as Bright switches to
+it. The
+**OpenStreetMap** preset (tile.openstreetmap.org) is never pre-downloaded, because its tile usage policy does not permit
+bulk downloading. For a trip on that preset TREK stores the trip's area of the OpenFreeMap basemap instead, and the map
+switches to it offline. See [Offline Mode and PWA](Offline-Mode-and-PWA) for zoom levels and limits.
 
 ## Amap (高德地图) basemap
 

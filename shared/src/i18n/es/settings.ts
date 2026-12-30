@@ -274,6 +274,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'por Maurice y una creciente comunidad de código abierto.',
   'settings.username': 'Usuario',
   'settings.email': 'Correo',
+  'settings.emailPasswordHint': 'Introduce tu contraseña para cambiar la dirección de la cuenta.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Administrador',
   'settings.oidcLinked': 'Vinculado con',
@@ -651,6 +652,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Recurso',
   'settings.pluginActivity.columns.when': 'Cuándo',
   'settings.pluginActivity.columns.status': 'Resultado',
+  'settings.legColors': 'Un color para cada tramo',
+  'settings.legColorsHint':
+    'En el mapa del día, cada trayecto en coche o a pie tiene su propio color, y su etiqueta en el plan del día lleva el mismo.',
   'settings.alwaysShowRoutes': 'Mostrar siempre las rutas de reserva',
   'settings.alwaysShowRoutesHint':
     'Muestra automáticamente en el mapa la ruta de cada vuelo, tren y otra reserva, sin necesidad de activarla una por una.',

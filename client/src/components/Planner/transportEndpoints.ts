@@ -528,6 +528,60 @@ function legSchedule(w: LegEnds, next: LegEnds, orig: TransportLegMeta | undefin
   };
 }
 
+/** How far outside the trip a booking may still be dated: an overnight landing, across the date line at most. */
+const MAX_DAYS_OUTSIDE = 2;
+
+/** Days between a date and the trip's dated days: negative before the first, positive after the last. */
+function daysOutsideTrip(days: Day[], date: string | null | undefined): number {
+  const dated = days.flatMap((d) => (d.date ? [d.date] : [])).sort((a, b) => a.localeCompare(b));
+  if (!date || dated.length === 0) return 0;
+  const first = dated[0];
+  const last = dated[dated.length - 1];
+  const edge = date < first ? first : date > last ? last : date;
+  return Math.round((Date.parse(date) - Date.parse(edge)) / 86_400_000);
+}
+
+interface FormEnd {
+  dayId: string | number;
+  time: string;
+}
+
+/**
+ * Whether the day the form shows for an end counts over a saved date outside the trip.
+ * It does once the other end moves to another day, unless the days picked would then put
+ * the arrival before the departure. The form opens on the saved days, or without one on
+ * the day nearest the saved date. A blank arrival stands on the departure day.
+ */
+function shownDayRule(
+  days: Day[],
+  source: TransportPayloadOptions['reservation'] | TransportPayloadOptions['prefill'],
+  legs: TransportLegMeta[],
+  departs: FormEnd,
+  arrives: FormEnd
+): (role: 'from' | 'to') => boolean {
+  const nearestTo = (role: 'from' | 'to', time: string | null | undefined) =>
+    resolveDayId(
+      days,
+      source?.endpoints?.find((e) => e.role === role)?.local_date ?? splitReservationDateTime(time).date
+    );
+  const savedDep = legs[0]?.dep_day_id ?? source?.day_id;
+  const savedArr = legs[legs.length - 1]?.arr_day_id ?? source?.end_day_id;
+  const openedFrom = savedDep == null ? [null, nearestTo('from', source?.reservation_time)] : [savedDep];
+  const openedTo = [source?.day_id, nearestTo('to', source?.reservation_end_time)];
+  const openedOn = {
+    from: openedFrom,
+    to: savedArr == null ? [...openedTo, ...(arrives.dayId ? [] : openedFrom)] : [savedArr],
+  };
+  const arrivesOn = { ...arrives, dayId: arrives.dayId || departs.dayId };
+  const moved = (role: 'from' | 'to', end: FormEnd) =>
+    !openedOn[role].some((id) => Number(id || 0) === Number(end.dayId || 0));
+  const dateOf = (end: FormEnd) => days.find((d) => d.id === Number(end.dayId))?.date;
+  const [depDate, arrDate] = [dateOf(departs), dateOf(arrivesOn)];
+  const timed = depDate === arrDate && departs.time && arrives.time;
+  const inOrder = !!depDate && !!arrDate && (timed ? departs.time <= arrives.time : depDate <= arrDate);
+  return (role) => inOrder && (role === 'from' ? moved('to', arrivesOn) : moved('from', departs));
+}
+
 /** The request body the form saves as. */
 export function buildTransportPayload(
   draft: TransportDraft,
@@ -540,12 +594,51 @@ export function buildTransportPayload(
   const startDay = days.find((d) => d.id === Number(form.start_day_id));
   const endDay = days.find((d) => d.id === Number(form.end_day_id));
 
-  const buildTime = (day: Day | undefined, time: string): string | null => {
+  const buildTime = (day: Day | undefined, time: string, kept: string | null = null): string | null => {
     if (!time) return null;
-    return day?.date ? `${day.date}T${time}` : time;
+    const date = kept ?? day?.date;
+    return date ? `${date}T${time}` : time;
   };
 
   const dayDate = (id: string | number): string | null => days.find((d) => d.id === Number(id))?.date ?? null;
+  // A date the trip has no day for (a red-eye landing after the last day, a flight
+  // leaving before the first) cannot be picked here: the booking sits on the nearest
+  // day instead. While an end still sits on that day, it keeps its own date, otherwise
+  // a plain re-save moved the landing before the takeoff (#3445). A saved booking
+  // that lies apart from the trip as a whole was left behind when the trip moved: there
+  // the day the form shows wins, for both ends. One that touches the trip, such as a car
+  // returned days later, and one an import just read keep the date they name.
+  const source = reservation ?? opts.prefill;
+  const keptDate = (
+    savedDate: string | null | undefined,
+    otherEnd: string | null | undefined,
+    savedDayId: number | string | null | undefined,
+    pickedDayId: string | number | null | undefined
+  ): string | null => {
+    if (!savedDate || days.some((d) => d.date === savedDate)) return null;
+    const ends = [savedDate, otherEnd || savedDate].map((date) => daysOutsideTrip(days, date));
+    const apart = Math.sign(ends[0]) === Math.sign(ends[1]);
+    if (reservation && apart && ends.some((n) => Math.abs(n) > MAX_DAYS_OUTSIDE)) return null;
+    const picked = pickedDayId ? Number(pickedDayId) : null;
+    const nearest = resolveDayId(days, savedDate);
+    const seededOn = [savedDayId ? Number(savedDayId) : null, nearest === '' ? null : Number(nearest)];
+    return seededOn.includes(picked) ? savedDate : null;
+  };
+  const sourceEnd = (role: 'from' | 'to') => source?.endpoints?.find((e) => e.role === role);
+  const savedDepDate = splitReservationDateTime(source?.reservation_time).date;
+  const savedArrDate = splitReservationDateTime(source?.reservation_end_time).date;
+  const endpointDepDate = sourceEnd('from')?.local_date ?? savedDepDate;
+  const endpointArrDate = sourceEnd('to')?.local_date ?? savedArrDate;
+  const keptDepDate = (dayId: string | number | null | undefined) =>
+    shownDayCounts('from') ? null : keptDate(savedDepDate, savedArrDate, source?.day_id, dayId);
+  const keptArrDate = (dayId: string | number | null | undefined) =>
+    shownDayCounts('to') ? null : keptDate(savedArrDate, savedDepDate, source?.end_day_id, dayId);
+  const keptEndpointDate = (role: 'from' | 'to', dayId: string | number | null | undefined) => {
+    if (shownDayCounts(role)) return null;
+    return role === 'from'
+      ? keptDate(endpointDepDate, endpointArrDate, source?.day_id, dayId)
+      : keptDate(endpointArrDate, endpointDepDate, source?.end_day_id, dayId);
+  };
   // Flight route as an ordered list of airports (origin .. stops .. destination).
   const flightWps = form.type === 'flight' ? waypoints.filter((w) => w.airport) : [];
   // A flight without a single airport (one created over MCP with a day and times
@@ -563,6 +656,19 @@ export function buildTransportPayload(
   // Per-leg day-plan positions are owned by the day planner, not this form: keep
   // them when re-saving so editing a flight doesn't reset where its legs sit.
   const origLegs: TransportLegMeta[] = reservation ? parseReservationMetadata(reservation).legs || [] : [];
+
+  // The days and times both ends stand on in the form.
+  const [departs, arrives] =
+    form.type === 'flight' || stationRoute
+      ? [firstWp ?? firstTrainWp, lastWp ?? lastTrainWp].map((w, i) => ({
+          dayId: (i === 0 ? w?.depDayId : w?.arrDayId) || '',
+          time: (i === 0 ? w?.depTime : w?.arrTime) || '',
+        }))
+      : [
+          { dayId: form.start_day_id, time: form.departure_time },
+          { dayId: form.end_day_id, time: form.arrival_time },
+        ];
+  const shownDayCounts = shownDayRule(days, source, origLegs, departs, arrives);
 
   const metadata: Record<string, unknown> = {};
   if (form.type === 'flight') {
@@ -647,7 +753,8 @@ export function buildTransportPayload(
       const role: EndpointRole = isFirst ? 'from' : isLast ? 'to' : 'stop';
       const dId = isLast ? w.arrDayId : w.depDayId;
       const time = isLast ? w.arrTime : w.depTime;
-      endpoints.push(endpointFromAirport(w.airport!, role, i, dayDate(dId), time || null));
+      const kept = role === 'stop' ? null : keptEndpointDate(role, dId);
+      endpoints.push(endpointFromAirport(w.airport!, role, i, kept ?? dayDate(dId), time || null));
     });
   } else if (stationRoute) {
     trainStations.forEach((w, i) => {
@@ -657,12 +764,16 @@ export function buildTransportPayload(
       const dId = isLast ? w.arrDayId : w.depDayId;
       const time = isLast ? w.arrTime : w.depTime;
       // The destination date falls back to the departure day when the arrival day is left blank.
-      const date = dayDate(dId) ?? (isLast ? dayDate(firstTrainWp?.depDayId ?? '') : null);
+      const date =
+        (role === 'stop' ? null : keptEndpointDate(role, dId)) ??
+        dayDate(dId) ??
+        (isLast ? dayDate(firstTrainWp?.depDayId ?? '') : null);
       endpoints.push(endpointFromLocation(w.location!, role, i, date, time || null));
     });
   } else {
     if (fromPick.location) {
-      endpoints.push(endpointFromLocation(fromPick.location, 'from', 0, startDate, form.departure_time || null));
+      const date = keptEndpointDate('from', form.start_day_id) ?? startDate;
+      endpoints.push(endpointFromLocation(fromPick.location, 'from', 0, date, form.departure_time || null));
     }
     // A car writes the stops the driver planned; every other type keeps passing the
     // itinerary's transfer stops through while the route is unchanged (#1065).
@@ -695,7 +806,8 @@ export function buildTransportPayload(
     carEndpoints.forEach((e) => endpoints.push(e));
     const stopCount = stops.length + carEndpoints.length;
     if (toPick.location) {
-      endpoints.push(endpointFromLocation(toPick.location, 'to', stopCount + 1, endDate, form.arrival_time || null));
+      const date = keptEndpointDate('to', form.end_day_id || form.start_day_id) ?? endDate;
+      endpoints.push(endpointFromLocation(toPick.location, 'to', stopCount + 1, date, form.arrival_time || null));
     }
   }
 
@@ -716,27 +828,31 @@ export function buildTransportPayload(
       form.type === 'flight'
         ? buildTime(
             days.find((d) => d.id === flightDepDay),
-            firstWp?.depTime || ''
+            firstWp?.depTime || '',
+            keptDepDate(flightDepDay)
           )
         : stationRoute
           ? buildTime(
               days.find((d) => d.id === trainDepDay),
-              firstTrainWp?.depTime || ''
+              firstTrainWp?.depTime || '',
+              keptDepDate(trainDepDay)
             )
-          : buildTime(startDay, form.departure_time),
+          : buildTime(startDay, form.departure_time, keptDepDate(form.start_day_id)),
     reservation_end_time:
       form.type === 'flight'
         ? buildTime(
             days.find((d) => d.id === flightArrDay),
-            lastWp?.arrTime || ''
+            lastWp?.arrTime || '',
+            keptArrDate(flightArrDay)
           )
         : stationRoute
           ? // Fall back to the departure day so a same-day train (arrival day left blank) still gets its date.
             buildTime(
               days.find((d) => d.id === trainArrDay) ?? days.find((d) => d.id === trainDepDay),
-              lastTrainWp?.arrTime || ''
+              lastTrainWp?.arrTime || '',
+              keptArrDate(trainArrDay ?? trainDepDay)
             )
-          : buildTime(endDay ?? startDay, form.arrival_time),
+          : buildTime(endDay ?? startDay, form.arrival_time, keptArrDate(form.end_day_id || form.start_day_id)),
     location: null,
     confirmation_number: form.confirmation_number || null,
     notes: form.notes || null,

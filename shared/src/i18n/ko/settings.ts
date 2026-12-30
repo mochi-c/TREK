@@ -314,6 +314,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice와 성장하는 오픈 소스 커뮤니티가 함께',
   'settings.username': '사용자 이름',
   'settings.email': '이메일',
+  'settings.emailPasswordHint': '계정 주소를 변경하려면 비밀번호를 입력하세요.',
   'settings.role': '역할',
   'settings.roleAdmin': '관리자',
   'settings.oidcLinked': '연결됨',
@@ -622,6 +623,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': '리소스',
   'settings.pluginActivity.columns.when': '시간',
   'settings.pluginActivity.columns.status': '결과',
+  'settings.legColors': '구간별 색상',
+  'settings.legColorsHint':
+    '그날의 지도에서 차량과 도보 구간마다 고유한 색이 지정되고, 일정의 표시도 같은 색으로 나타납니다.',
   'settings.alwaysShowRoutes': '예약 경로 항상 표시',
   'settings.alwaysShowRoutesHint':
     '항공편, 기차 등 모든 예약의 경로를 개별적으로 켤 필요 없이 지도에 자동으로 표시합니다.',

@@ -8,7 +8,9 @@ import type {
   BudgetUpdateSettlementRequest,
 } from '@trek/shared'
 import { budgetApi } from '../api/client'
-import { offlineDb, replaceTripRows } from '../db/offlineDb'
+import { cacheReceiptsOf } from '../db/cacheReceipts'
+import { offlineDb, replaceTripRows, waitingWrites } from '../db/offlineDb'
+import { layWaitingWrites } from '../db/waitingWrites'
 import { mutationQueue, generateUUID, nextTempId } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
@@ -119,13 +121,15 @@ export const budgetRepo = {
     return onlineThenCache(
       async () => {
         const result = await budgetApi.list(tripId)
-        void replaceTripRows('budgetItems', Number(tripId), result.items)
-        return result
+        const local = await offlineDb.budgetItems.where('trip_id').equals(Number(tripId)).toArray()
+        const items = layWaitingWrites('budgetItems', result.items, local, await waitingWrites(Number(tripId)))
+        await replaceTripRows('budgetItems', Number(tripId), result.items)
+        return { ...result, items }
       },
-      async () => ({
-        items: await offlineDb.budgetItems
-          .where('trip_id').equals(Number(tripId)).toArray(),
-      }),
+      async () => {
+        const items = await offlineDb.budgetItems.where('trip_id').equals(Number(tripId)).toArray()
+        return { items: layWaitingWrites('budgetItems', items, items, await waitingWrites(Number(tripId))) }
+      },
     )
   },
 
@@ -157,11 +161,13 @@ export const budgetRepo = {
     if (!(await mutationQueue.mustQueue('budgetItems', id))) {
       const result: { item: BudgetItem } = await budgetApi.update(tripId, id, data)
       await offlineDb.budgetItems.put(result.item)
+      if (result.item.receipts) await cacheReceiptsOf(Number(tripId), id, result.item.receipts)
       return result
     }
     const tid = Number(tripId)
     const item = localItem(id, tid, data, await offlineDb.budgetItems.get(id), await peopleOf(tid))
     await offlineDb.budgetItems.put(item)
+    if (item.receipts) await cacheReceiptsOf(tid, id, item.receipts)
     await enqueueItemWrite(tripId, id, 'PUT', '', data)
     return { item }
   },
@@ -170,9 +176,11 @@ export const budgetRepo = {
     if (!(await mutationQueue.mustQueue('budgetItems', id))) {
       await budgetApi.delete(tripId, id)
       await offlineDb.budgetItems.delete(id)
+      await cacheReceiptsOf(Number(tripId), id, [])
       return
     }
     await offlineDb.budgetItems.delete(id)
+    await cacheReceiptsOf(Number(tripId), id, [])
     await enqueueItemWrite(tripId, id, 'DELETE', '', undefined)
   },
 

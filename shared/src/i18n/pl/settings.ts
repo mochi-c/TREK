@@ -272,6 +272,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': "przez Maurice'a i rosnącą społeczność open-source.",
   'settings.username': 'Nazwa użytkownika',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'Podaj hasło, aby zmienić adres konta.',
   'settings.role': 'Rola',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Połączono z',
@@ -660,6 +661,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Zasób',
   'settings.pluginActivity.columns.when': 'Kiedy',
   'settings.pluginActivity.columns.status': 'Wynik',
+  'settings.legColors': 'Osobny kolor dla każdego odcinka',
+  'settings.legColorsHint':
+    'Na mapie dnia każdy przejazd i każde przejście pieszo ma własny kolor, a etykieta w planie dnia ma ten sam.',
   'settings.alwaysShowRoutes': 'Zawsze pokazuj trasy rezerwacji',
   'settings.alwaysShowRoutesHint':
     'Automatycznie pokazuje na mapie trasę każdego lotu, pociągu i innej rezerwacji, bez konieczności włączania jej pojedynczo.',

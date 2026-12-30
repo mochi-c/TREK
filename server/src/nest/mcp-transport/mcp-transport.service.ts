@@ -9,12 +9,14 @@ import { AddonsService } from '../addons/addons.service';
 import { AuditService } from '../audit/audit.service';
 import { getClientIp } from '../audit/client-ip';
 import { traceEntry } from '../audit/entry-trace.logger';
+import { MFA_REQUIRED_BODY, MfaPolicyService } from '../auth-core/mfa-policy.service';
 import { AuthService } from '../auth/auth.service';
 import { OauthService } from '../oauth/oauth.service';
 import { TokenService } from '../tokens/token.service';
 import { BASE_MCP_INSTRUCTIONS, STATIC_TOKEN_DEPRECATION_NOTICE } from './mcp-transport.constants';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp';
+import { SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types';
 import { Injectable } from '@nestjs/common';
 
 import { randomUUID } from 'crypto';
@@ -109,6 +111,27 @@ export function setAuthChallenge(res: Response, error = 'invalid_token'): void {
   );
 }
 
+/**
+ * A client sends its session id on every call after `initialize`, so a call the SDK
+ * refused for want of a session means the id isn't making it back: usually a reverse
+ * proxy dropping Mcp-Session-Id, or a client that ignores it. Say so, because the
+ * visible symptom (sessions piling up to the cap) points nowhere near the cause.
+ *
+ * Only a 400 can be that refusal; 406, 413 and 415 are about the request itself. A
+ * protocol version the SDK doesn't speak was never agreed on here, so that is a newer
+ * client probing before it falls back to `initialize`, not a lost id.
+ */
+function warnAboutLostSessionId(req: Request, res: Response, userId: number): void {
+  if (res.statusCode !== 400) return;
+  const version = req.headers['mcp-protocol-version'];
+  if (version !== undefined && !SUPPORTED_PROTOCOL_VERSIONS.includes(String(version))) return;
+  console.warn(
+    `[MCP] POST without mcp-session-id for user ${userId}. ` +
+      'If this repeats on every tool call, the Mcp-Session-Id response header is not reaching ' +
+      'the client (check that your reverse proxy forwards it).',
+  );
+}
+
 export interface VerifyTokenResult {
   user: User;
   /** null = full access (static token or JWT); string[] = OAuth 2.1 scoped access */
@@ -127,6 +150,7 @@ export class McpTransportService {
     private readonly addons: AddonsService,
     private readonly audit: AuditService,
     private readonly registry: McpRegistryService,
+    private readonly mfaPolicy: MfaPolicyService,
   ) {}
 
   /**
@@ -188,6 +212,13 @@ export class McpTransportService {
     }
     const { user, scopes, clientId, isStaticToken } = tokenResult;
 
+    // Before the session lookup, so a session opened earlier stops too. Not a
+    // 401: a client would answer that by authorizing again, which cannot help.
+    if (await this.mfaPolicy.setupPending(user.id)) {
+      res.status(403).json(jsonRpcError(MFA_REQUIRED_BODY.error));
+      return;
+    }
+
     if (isRateLimited(user.id, clientId)) {
       res.status(429).json({ error: 'Too many requests. Please slow down.' });
       return;
@@ -242,16 +273,6 @@ export class McpTransportService {
       res.status(400).json({ error: 'Missing mcp-session-id header' });
       return;
     }
-
-    // A client that reuses its session sends the header on every call after initialize, so a
-    // steady stream of session-less POSTs means the id isn't making it back to the client —
-    // usually a reverse proxy dropping Mcp-Session-Id, or a client that ignores it. Say so,
-    // because the visible symptom (sessions piling up to the cap) points nowhere near the cause.
-    console.warn(
-      `[MCP] POST without mcp-session-id for user ${user.id} — starting a new session. ` +
-        'If this repeats on every tool call, the Mcp-Session-Id response header is not reaching ' +
-        'the client (check that your reverse proxy forwards it).',
-    );
 
     // At the cap, evict this user's coldest session rather than refusing the request: a client
     // stuck re-initializing would otherwise be locked out until the process restarted.
@@ -394,6 +415,7 @@ export class McpTransportService {
       // with its ~200 registered tools, would otherwise be orphaned: never in `sessions`, never
       // swept, never closed. Reap it here.
       if (!transport.sessionId) {
+        warnAboutLostSessionId(req, res, user.id);
         try {
           server.close();
         } catch {

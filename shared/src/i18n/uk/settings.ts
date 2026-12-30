@@ -270,6 +270,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Морісом і зростаючою open-source спільнотою.',
   'settings.username': "Ім'я користувача",
   'settings.email': 'Ел. пошта',
+  'settings.emailPasswordHint': 'Введіть пароль, щоб змінити адресу акаунта.',
   'settings.role': 'Роль',
   'settings.roleAdmin': 'Адміністратор',
   'settings.oidcLinked': 'Пов’язаний з',
@@ -662,6 +663,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Ресурс',
   'settings.pluginActivity.columns.when': 'Коли',
   'settings.pluginActivity.columns.status': 'Результат',
+  'settings.legColors': 'Окремий колір для кожного відрізка',
+  'settings.legColorsHint':
+    'На карті дня кожна поїздка й кожен піший відрізок мають власний колір, і позначка в плані дня має такий самий.',
   'settings.alwaysShowRoutes': 'Завжди показувати маршрути бронювань',
   'settings.alwaysShowRoutesHint':
     'Автоматично показує на карті маршрут для кожного рейсу, поїзда та іншого бронювання, без потреби вмикати це окремо для кожного елемента.',

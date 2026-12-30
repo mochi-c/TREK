@@ -94,6 +94,8 @@ export interface TripFile {
   place_id?: number | null
   reservation_id?: number | null
   note_id?: number | null
+  /** The chat message the file was sent with. */
+  message_id?: number | null
   uploaded_by?: number | null
   uploaded_by_name?: string | null
   uploaded_by_avatar?: string | null
@@ -110,6 +112,8 @@ export interface TripFile {
   linked_place_ids?: (number | null)[]
   /** Stops in the plan the file is pinned to (MCP's link_trip_file, plugins). */
   linked_assignment_ids?: (number | null)[]
+  /** Expenses the file is the receipt of. */
+  linked_budget_item_ids?: (number | null)[]
   /** Served download path — always present on list/create/update responses (formatFile). */
   url: string
 }
@@ -171,6 +175,8 @@ export interface Settings {
   /** What the user keeps for the assistant to mind on each trip, by trip id. */
   assistant_memory?: Record<string, string>
   map_always_show_routes?: boolean
+  /** Each leg of the day's route has a colour of its own, on the map and in the day plan; absent reads as on. */
+  map_leg_colors?: boolean
   optimize_from_accommodation?: boolean
   map_provider?: 'leaflet' | 'mapbox-gl' | 'maplibre-gl'
   /** Set by the server once the user picks a provider themselves; read-only here, the server drops a client's value. */

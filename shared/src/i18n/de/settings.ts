@@ -275,6 +275,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'von Maurice und einer wachsenden Open-Source-Community.',
   'settings.username': 'Benutzername',
   'settings.email': 'E-Mail',
+  'settings.emailPasswordHint': 'Gib dein Passwort ein, um die Adresse des Kontos zu ändern.',
   'settings.role': 'Rolle',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Verknüpft mit',
@@ -652,6 +653,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Ressource',
   'settings.pluginActivity.columns.when': 'Zeitpunkt',
   'settings.pluginActivity.columns.status': 'Ergebnis',
+  'settings.legColors': 'Eigene Farbe je Abschnitt',
+  'settings.legColorsHint':
+    'Auf der Karte eines Tages bekommt jede Fahrt und jeder Fußweg eine eigene Farbe, und die Kachel im Tagesplan trägt dieselbe.',
   'settings.alwaysShowRoutes': 'Buchungsrouten immer anzeigen',
   'settings.alwaysShowRoutesHint':
     'Zeigt die Route für jeden Flug, jede Zugfahrt und jede andere Buchung automatisch auf der Karte an, ohne sie einzeln aktivieren zu müssen.',

@@ -3,16 +3,16 @@ import { HttpResponse, http } from 'msw'
 import MPlaceEditSheet from '../../../../src/mobile/screens/trip/sheets/MPlaceEditSheet'
 import type { TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { Assignment, Category, Place } from '../../../../src/types'
-import { buildAssignment, buildDay } from '../../../helpers/factories'
+import { buildAssignment, buildDay, buildTrip, buildTripFile, buildUser } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useAuthStore } from '../../../../src/store/authStore'
 import { useTripStore } from '../../../../src/store/tripStore'
 import { server } from '../../../helpers/msw/server'
 import { resetAllStores, seedStore } from '../../../helpers/store'
-import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { act, fireEvent, render, screen, waitFor } from '../../../helpers/render'
 
-// FE-MOB-PLEDIT-001 to FE-MOB-PLEDIT-050, plus the 009b, 025b and 029b variants
+// FE-MOB-PLEDIT-001 to FE-MOB-PLEDIT-061, plus the 009b, 025b and 029b variants
 // planner.t echoes the key, so every label/placeholder is asserted as its key.
 
 const CATEGORIES = [
@@ -752,6 +752,43 @@ describe('MPlaceEditSheet', () => {
     }
   })
 
+  it("FE-MOB-PLEDIT-060: the header shows the place's picture, and letting go of a pick keeps it (#3522, #3523)", async () => {
+    seedStore(useAuthStore, { placesEnrichEnabled: false })
+    const file = buildTripFile({ id: 91, place_id: 42, mime_type: 'image/jpeg', original_name: 'gate.jpg' })
+    seedStore(useTripStore, { files: [file] })
+    const { planner } = setup({ editingPlace: { ...EDITED, image_url: '/uploads/places/42.jpg' } })
+    expect(screen.getByTestId('place-form-picture')).toHaveAttribute('src', '/uploads/places/42.jpg')
+
+    fireEvent.click(screen.getByRole('button', { name: 'gate.jpg', pressed: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'places.removeImage' }))
+    expect(screen.getByRole('button', { name: 'places.image.current' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(submit())
+    await waitFor(() => expect(planner.handleSavePlace).toHaveBeenCalledTimes(1))
+    const saved = vi.mocked(planner.handleSavePlace).mock.calls[0][0]
+    expect(saved.image_url).toBeUndefined()
+    expect(saved._pendingImage).toBeUndefined()
+  })
+
+  it('FE-MOB-PLEDIT-061: the closed sheet stops reading the pictures of the place it last showed (#3523)', async () => {
+    seedStore(useAuthStore, { placesEnrichEnabled: false })
+    const file = buildTripFile({ id: 91, place_id: 42, mime_type: 'image/jpeg', url: '/files/91', file_size: 4 })
+    seedStore(useTripStore, { files: [file] })
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('gate')))
+    const comparisons = () => fetched.mock.calls.filter(([url]) => url === '/uploads/places/42.jpg').length
+    const place = { ...EDITED, image_url: '/uploads/places/42.jpg' }
+    const { rerender, onOpenExpense } = setup({ editingPlace: place })
+    await waitFor(() => expect(comparisons()).toBeGreaterThan(0))
+
+    const closed = buildPlanner({ showPlaceForm: false, editingPlace: null, categories: CATEGORIES })
+    rerender(<MPlaceEditSheet planner={closed} onOpenExpense={onOpenExpense} />)
+    const before = comparisons()
+    act(() => useTripStore.setState({ reservations: [] }))
+    act(() => useTripStore.setState({ files: [{ ...file }] }))
+    expect(comparisons()).toBe(before)
+    fetched.mockRestore()
+  })
+
   it('FE-MOB-PLEDIT-043: a plugin POI pick fills the form and asks the details block about its plugin id, not a Google one', async () => {
     const asked: unknown[] = []
     server.use(
@@ -815,5 +852,19 @@ describe('MPlaceEditSheet', () => {
     fireEvent.click(submit())
     await waitFor(() => expect(untouched.planner.handleSavePlace).toHaveBeenCalledTimes(1))
     expect(vi.mocked(untouched.planner.handleSavePlace).mock.calls[0][0]).not.toHaveProperty('tags')
+  })
+
+  it('FE-MOB-PLEDIT-059: the files the place has are listed and removable, also without the right to upload (#3480)', async () => {
+    const deleteFile = vi.fn().mockResolvedValue(undefined)
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true })
+    seedStore(useTripStore, {
+      trip: buildTrip({ id: 1, user_id: 1 }),
+      files: [buildTripFile({ id: 71, trip_id: 1, place_id: EDITED.id, original_name: 'map.pdf' })],
+      deleteFile,
+    })
+    setup({ editingPlace: EDITED, canUploadFiles: false })
+    expect(screen.queryByRole('button', { name: 'files.attach' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /: map\.pdf$/ }))
+    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith(1, 71))
   })
 })

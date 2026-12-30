@@ -1,3 +1,4 @@
+import { mailReadText } from '../../../../src/nest/llm-parse/mail-read';
 import { detectFlightNumbers, routeExtraction } from '../../../../src/nest/llm-parse/router/extraction-router';
 import { FLAT_SCHEMA_BY_TYPE, FLIGHTS_ARRAY_SCHEMA } from '../../../../src/nest/llm-parse/router/flat-schemas';
 
@@ -292,5 +293,162 @@ describe('layouts that print more than the legs (#3327)', () => {
     });
     await routeExtraction(text, CTX);
     expect(departures()).toEqual(['2026-08-23T10:00', '2026-08-30T18:00']);
+  });
+});
+
+describe('an airline that prints its name before the flight number (#3271)', () => {
+  /** A shortened Delta e-receipt: a hotel and car upsell, legs as "DELTA 1294", the route only in the bag table. */
+  const RECEIPT = [
+    'Subject: Your Flight Receipt, JANE DOE 13DEC26',
+    'Delta Air Lines',
+    'Confirmation Number',
+    'QX7K2M',
+    'Sun, 13DEC  DEPART  ARRIVE',
+    'DELTA 1294',
+    'Delta Main Basic (E)',
+    'DETROIT  12:35PM  FT LAUDERDALE  03:45PM',
+    'Tue, 15DEC  DEPART  ARRIVE',
+    'DELTA 1378',
+    'FT LAUDERDALE  02:11PM  DETROIT  05:15PM',
+    'TICKET AMOUNT $236.79 USD',
+    'Checked Bag Allowance',
+    'Sun 13 Dec 2026 DTW-FLL',
+    'Tue 15 Dec 2026 FLL-DTW',
+    'Book Delta Stays And Car Rentals',
+    'Earn miles by booking your travel accommodations with our hotel and car rental partners.',
+  ].join('\n');
+
+  it('lets the model weigh a flight beside the hotel upsell and reads both legs', async () => {
+    expect(detectFlightNumbers(RECEIPT)).toEqual([]);
+    extractEnforced.mockResolvedValueOnce({ type: 'flight', vehicle_number: 'DL1294' }).mockResolvedValueOnce({
+      flights: [
+        { vehicle_number: 'DL1294', from_code: 'DTW', to_code: 'FLL', departure_time: '2026-12-13T12:35:00' },
+        { vehicle_number: 'DL1378', from_code: 'FLL', to_code: 'DTW', departure_time: '2026-12-15T14:11:00' },
+      ],
+    });
+    await routeExtraction(RECEIPT, CTX);
+    expect(extractEnforced.mock.calls[0][0].schema.properties.type.enum).toEqual(['hotel', 'flight']);
+    expect(extractEnforced.mock.calls[1][0].schema).toBe(FLIGHTS_ARRAY_SCHEMA);
+    expect(legs().map((leg) => [leg.type, leg.from_code, leg.to_code])).toEqual([
+      ['flight', 'DTW', 'FLL'],
+      ['flight', 'FLL', 'DTW'],
+    ]);
+  });
+
+  it('keeps a hotel on its own schema when its opening hours read like a route', async () => {
+    extractEnforced.mockResolvedValue({ name: 'Hotel Rio' });
+    const text = 'Hotel Rio\nConfirmation: 88231\nAirport shuttle MON-FRI, tell us your flight';
+    await routeExtraction(text, CTX);
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.hotel }),
+    );
+  });
+
+  it('keeps a hotel on its own schema when it names an airport route but no flight', async () => {
+    extractEnforced.mockResolvedValue({ name: 'Hotel Rio' });
+    await routeExtraction('Hotel Rio\nConfirmation: 88231\nShuttle DEN-LAS every hour', CTX);
+    expect(extractEnforced).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ schema: FLAT_SCHEMA_BY_TYPE.hotel }),
+    );
+  });
+});
+
+describe('a receipt for seats bought for a booking (#3446)', () => {
+  const RECEIPT = [
+    'Subject: Seat Selection Receipt',
+    'Booking reference: TEST42',
+    'Passenger A | QF11 | 10 Jun 2027 | Seat 40A | AUD 50',
+    'Passenger A | QF12 | 20 Jun 2027 | Seat 41A | AUD 50',
+    'Passenger B | QF11 | 10 Jun 2027 | Seat 40B | AUD 50',
+    'Passenger B | QF12 | 20 Jun 2027 | Seat 41B | AUD 50',
+    'Total: 200.00 AUD',
+  ].join('\n');
+
+  it('keeps the fee total off the flights', async () => {
+    extractEnforced.mockResolvedValueOnce({
+      flights: [
+        { vehicle_number: 'QF11', from_code: 'SYD', to_code: 'LAX', departure_time: '2027-06-10T10:00:00' },
+        { vehicle_number: 'QF12', from_code: 'LAX', to_code: 'SYD', departure_time: '2027-06-20T22:00:00' },
+      ],
+    });
+    await routeExtraction(RECEIPT, CTX);
+    expect(legs().map((leg) => [leg.vehicle_number, leg.price ?? null, leg.booking_reference])).toEqual([
+      ['QF11', null, 'TEST42'],
+      ['QF12', null, 'TEST42'],
+    ]);
+  });
+
+  it('knows a forwarded receipt by its subject, wherever the subject stands', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11' }] });
+    const intro = Array.from({ length: 12 }, (_, i) => `Note ${i}`);
+    await routeExtraction([...intro, RECEIPT].join('\n'), CTX);
+    expect(legs()[0].price ?? null).toBeNull();
+  });
+
+  /** The receipt as its own document, under its title and without a mail's subject. */
+  const RECEIPT_PDF = RECEIPT.replace('Subject: ', '');
+  const BODY = [
+    'Hi Jane,',
+    'thank you for choosing us.',
+    'Your documents for the trip are attached.',
+    'Please keep them for your records.',
+    'Kind regards',
+    'Customer Care',
+  ].join('\n');
+  const mail = (body: string, attachments: { fileName: string; text: string }[] = []) =>
+    mailReadText({ subject: 'Your documents', date: '2026-12-20', body }, attachments);
+
+  it.each([
+    ['attached to a mail', mail(BODY, [{ fileName: 'seats.pdf', text: RECEIPT_PDF }])],
+    [
+      'attached behind another file',
+      mail(BODY, [
+        { fileName: 'terms.pdf', text: BODY },
+        { fileName: 'seats.pdf', text: RECEIPT_PDF },
+      ]),
+    ],
+    ['forwarded as a quote', mail(`${BODY}\n\n${RECEIPT.replace(/^/gm, '> ')}`)],
+    ['forwarded as a quote in a quote', mail(`${BODY}\n\n${RECEIPT.replace(/^/gm, '> > ')}`)],
+  ])('keeps the fee total off the flights when the receipt is %s', async (_case, text) => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(text, CTX);
+    expect(legs()[0].price || null).toBeNull();
+  });
+
+  const CONFIRMATION = [
+    'Your flight is booked',
+    'Booking reference: TEST42',
+    'Passenger: JANE DOE',
+    'QF11 10 Jun 2027',
+    'Sydney (SYD) 10:00',
+    'Los Angeles (LAX) 06:30',
+    'Seat 40A',
+    'Total: 420.00 EUR',
+    'Bag purchase is possible until 24 hours before departure.',
+    'Your upgrade purchase is non-refundable.',
+  ].join('\n');
+
+  it('keeps the fare of a confirmation that only offers a bag or an upgrade', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(CONFIRMATION, CTX);
+    expect(legs()[0]).toMatchObject({ price: '420.00' });
+  });
+
+  it('keeps the fare of such a confirmation attached to a mail', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(mail(BODY, [{ fileName: 'booking.pdf', text: CONFIRMATION }]), CTX);
+    expect(legs()[0]).toMatchObject({ price: '420.00' });
+  });
+
+  it('keeps the total of a booking that is no flight', async () => {
+    extractEnforced.mockResolvedValueOnce({ property_name: 'Hotel Test' });
+    await routeExtraction('Hotel booking\nUpgrade purchase included\nCheck-in: 10 Jun 2027\nTotal: 200.00 AUD', CTX);
+    expect(legs()[0]).toMatchObject({ type: 'hotel', price: '200.00' });
+  });
+
+  it('corrects the currency of a price the model did read on a receipt', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '50', currency: 'USD' }] });
+    await routeExtraction(RECEIPT.replace('200.00 AUD', '200.00 GBP'), CTX);
+    expect(legs()[0]).toMatchObject({ price: '50', currency: 'GBP' });
   });
 });

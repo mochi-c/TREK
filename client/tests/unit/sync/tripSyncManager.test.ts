@@ -337,6 +337,28 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
     expect(meta!.lastSyncedAt).toBeLessThanOrEqual(after);
   });
 
+  it('keeps the stored map area, so an unchanged trip does not walk its tiles again', async () => {
+    const tripId = 304;
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: [buildTrip({ id: tripId, end_date: dateOffset(5) })] }),
+      ),
+      http.get(`/api/trips/${tripId}/bundle`, () => HttpResponse.json(makeBundle(tripId))),
+    );
+    const area = {
+      tilesBbox: [2.3, 48.8, 2.4, 48.9] as [number, number, number, number],
+      tilesKey: 'basemap',
+      tilesStoredAt: Date.now(),
+    };
+    await offlineDb.syncMeta.put({ tripId, lastSyncedAt: 1, status: 'idle', filesCachedCount: 0, ...area });
+
+    await tripSyncManager.syncAll();
+
+    const meta = await offlineDb.syncMeta.get(tripId);
+    expect(meta).toMatchObject(area);
+    expect(meta?.lastSyncedAt).toBeGreaterThan(1);
+  });
+
   it("keeps the trip's own tags for offline, and a trip whose tags cannot be read still syncs", async () => {
     const tag = buildTag({ id: 7, trip_id: 302, name: 'Monument' });
     server.use(
@@ -356,6 +378,187 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
     expect((await offlineDb.tripTags.get(302))?.tags).toEqual([tag]);
     expect(await offlineDb.tripTags.get(303)).toBeUndefined();
     expect(await offlineDb.syncMeta.get(303)).toBeDefined();
+  });
+});
+
+describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
+  const MINUTE = 60 * 1000;
+  let bundles: number[];
+
+  afterEach(() => useAddonStore.setState({ addons: [] }));
+
+  beforeEach(() => {
+    bundles = [];
+    const ids = [310, 311, 312];
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: ids.map(id => buildTrip({ id, end_date: dateOffset(5) })) }),
+      ),
+      http.get('/api/trips/:id/bundle', ({ params }) => {
+        bundles.push(Number(params.id));
+        return HttpResponse.json(makeBundle(Number(params.id)));
+      }),
+    );
+  });
+
+  const syncedAt = (tripId: number, at: number) =>
+    offlineDb.syncMeta.put({ tripId, lastSyncedAt: at, completedAt: at, status: 'idle', tilesBbox: null, filesCachedCount: 0 });
+
+  it('downloads nothing again shortly after a sync, but everything without the option', async () => {
+    await tripSyncManager.syncAll();
+    expect(bundles).toEqual([310, 311, 312]);
+
+    bundles = [];
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 0 });
+    expect(bundles).toEqual([]);
+
+    await tripSyncManager.syncAll();
+    expect(bundles).toEqual([310, 311, 312]);
+  });
+
+  it('goes on with the files an earlier start did not finish, without the bundle', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 5 * MINUTE);
+    await syncedAt(312, Date.now() - 5 * MINUTE);
+    await offlineDb.tripFiles.put(buildTripFile({ id: 77, trip_id: 311, mime_type: 'application/pdf', url: '/api/trips/311/files/77/download' }));
+    server.use(http.get('/api/trips/311/files/77/download', () => HttpResponse.text('ticket')));
+
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 0 });
+
+    expect(bundles).toEqual([]);
+    await vi.waitFor(async () => expect(await offlineDb.blobCache.count()).toBe(1));
+  });
+
+  it('still syncs a trip that is new on this device and one synced over an hour ago', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 61 * MINUTE);
+
+    expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 2 });
+    expect(bundles).toEqual([311, 312]);
+  });
+
+  describe('the optional parts of a trip', () => {
+    const walk = { place_id: 900, name: 'Old town', tour_type: 'walk' };
+    const works: Record<string, () => Response> = {
+      addons: () => HttpResponse.json({ tripId: 310, addons: [] }),
+      'roadtrip/preferences': () => HttpResponse.json({ tripId: 310, preferences: {} }),
+      tags: () => HttpResponse.json({ tags: [] }),
+      tours: () => HttpResponse.json({ tours: [walk] }),
+      'tour-visits': () => HttpResponse.json({ visits: [] }),
+      'tours/900': () =>
+        HttpResponse.json({ tour: walk, waypoints: [{ lat: 48, lng: 11, role: 'start', sequence: 0 }] }),
+    };
+    const serveParts = (answers: Record<string, () => Response>) =>
+      server.use(...Object.entries(answers).map(([part, answer]) => http.get(`/api/trips/310/${part}`, answer)));
+    /** The bundles an app start asks for. */
+    const start = async () => {
+      bundles = [];
+      useTripAddonsStore.setState({ trips: {} });
+      await tripSyncManager.syncAll({ skipRecent: true });
+      return bundles;
+    };
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      useAddonStore.setState({ addons: [{ id: 'tours', enabled: true }, { id: 'roadtrip', enabled: true }] as never });
+      server.use(
+        http.get('/api/trips', () => HttpResponse.json({ trips: [buildTrip({ id: 310, end_date: dateOffset(5) })] })),
+      );
+    });
+
+    it.each<[string, () => Response]>([
+      ['addons', () => HttpResponse.json({ error: 'busy' }, { status: 503 })],
+      ['roadtrip/preferences', () => HttpResponse.json({ error: 'busy' }, { status: 503 })],
+      ['tags', () => HttpResponse.error()],
+      ['tours', () => HttpResponse.json({ error: 'busy' }, { status: 429 })],
+      ['tour-visits', () => HttpResponse.json({ error: 'busy' }, { status: 502 })],
+      ['tours/900', () => HttpResponse.error()],
+    ])('downloads a trip again until its %s could be read', async (part, fails) => {
+      serveParts({ ...works, [part]: fails });
+      await start();
+      expect(await start()).toEqual([310]);
+
+      serveParts(works);
+      expect(await start()).toEqual([310]);
+      expect(await start()).toEqual([]);
+    });
+
+    describe('with an older copy on the device', () => {
+      const toursOff = [
+        { id: 'tours', name: 'Tours', icon: 'Mountain', enabled: false, instanceEnabled: true, overridden: true },
+      ];
+
+      it('downloads a trip again whose addons request was lost, and then brings its tours', async () => {
+        await offlineDb.tripAddons.put({ tripId: 310, addons: toursOff });
+        serveParts({ ...works, addons: () => HttpResponse.error() });
+        await start();
+        expect(await offlineDb.tours.count()).toBe(0);
+
+        serveParts(works);
+        expect(await start()).toEqual([310]);
+        expect(await offlineDb.tours.count()).toBe(1);
+        expect(await start()).toEqual([]);
+      });
+
+      it('downloads a trip again whose addons the server could not send while the store held a list', async () => {
+        useTripAddonsStore.setState({ trips: {} });
+        useTripAddonsStore.getState().publish(310, toursOff);
+        serveParts({ ...works, addons: () => HttpResponse.json({ error: 'busy' }, { status: 503 }) });
+        await tripSyncManager.syncAll();
+        expect(await offlineDb.tours.count()).toBe(0);
+
+        serveParts(works);
+        expect(await start()).toEqual([310]);
+        expect(await offlineDb.tours.count()).toBe(1);
+      });
+
+      it('downloads a trip again whose driving settings request was lost', async () => {
+        await offlineDb.roadtripPreferences.put({ tripId: 310, preferences: {} });
+        serveParts({ ...works, 'roadtrip/preferences': () => HttpResponse.error() });
+        await start();
+
+        const saved = { roadtrip_day_start: '08:30' };
+        serveParts({
+          ...works,
+          'roadtrip/preferences': () => HttpResponse.json({ tripId: 310, preferences: saved }),
+        });
+        expect(await start()).toEqual([310]);
+        expect((await offlineDb.roadtripPreferences.get(310))?.preferences).toEqual(saved);
+        expect(await start()).toEqual([]);
+      });
+    });
+
+    it('does not wait for a part the server refuses for good', async () => {
+      const off = () => HttpResponse.json({ error: 'off' }, { status: 404 });
+      serveParts({ ...works, 'roadtrip/preferences': off, tours: off });
+      await start();
+      expect(await start()).toEqual([]);
+    });
+  });
+
+  it('downloads a trip again whose sync stopped after the bundle', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 5 * MINUTE);
+    await syncedAt(312, Date.now() - 5 * MINUTE);
+    server.use(
+      http.get('/api/trips/310/tags', () => {
+        setAuthed(false);
+        return HttpResponse.json({ tags: [] });
+      }),
+    );
+    await tripSyncManager.syncAll();
+    setAuthed(true);
+    server.use(http.get('/api/trips/310/tags', () => HttpResponse.json({ tags: [] })));
+
+    bundles = [];
+    await tripSyncManager.syncAll({ skipRecent: true });
+    expect(bundles).toEqual([310]);
+  });
+
+  it('does not trust a sync time from the future', async () => {
+    for (const id of [310, 311, 312]) await syncedAt(id, Date.now() + 60 * MINUTE);
+    await tripSyncManager.syncAll({ skipRecent: true });
+    expect(bundles).toEqual([310, 311, 312]);
   });
 });
 
@@ -664,8 +867,6 @@ describe('tripSyncManager.syncAll — logout while syncing', () => {
     expect(await offlineDb.trips.get(secondId)).toBeUndefined();
   });
 });
-
-vi.mock('../../../src/repo/roadtripPreferencesRepo', () => ({ roadtripPreferencesRepo: { read: vi.fn(async () => ({})) } }))
 
 describe('tripSyncManager.syncAll: deletions made elsewhere', () => {
   it('drops cached rows the server no longer has, and keeps the ones created offline', async () => {

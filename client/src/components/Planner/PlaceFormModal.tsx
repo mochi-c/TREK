@@ -27,7 +27,7 @@ import { PlaceContactFields } from './PlaceContactFields';
 import PlaceDetailsColumn from './PlaceDetailsColumn';
 import { HeaderPills } from './PlaceFormHeaderPills';
 import { PlaceFormLocation } from './PlaceFormLocation';
-import { PendingFiles, PlaceImageSection } from './PlaceFormMedia';
+import { PendingFiles, PlaceFormPicture, PlaceImageSection } from './PlaceFormMedia';
 import { PlaceFormTags } from './PlaceFormTags';
 import { PlaceFormTexts } from './PlaceFormTexts';
 import { TimeSection } from './PlaceFormTimeSection';
@@ -100,8 +100,8 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
   // place's own name is typed into the band under it, as on a booking.
   const title =
     place || proposal ? t('places.editPlace') : serviceStop ? t('roadtrip.stop.addTitle') : t('places.addPlace');
-  // The tile wears what the place is: the kind of stop on a drive, otherwise
-  // the chosen category, otherwise a plain pin.
+  // The tile wears the place's picture, or without one what the place is: the kind of
+  // stop on a drive, otherwise the chosen category, otherwise a plain pin.
   const kind = serviceStop && form.stop_type ? STOP_KIND_BY_KEY[form.stop_type] : undefined;
   const category = serviceStop ? undefined : (categories || []).find((c) => String(c.id) === form.category_id);
   const tone = kind?.color ?? (category ? safeHexColor(category.color, '') : '');
@@ -120,7 +120,9 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
     <DialogHeader
       tile={
         <DialogTile>
-          <TileIcon size={20} strokeWidth={1.9} style={{ color: tone || 'var(--text-muted)' }} />
+          <PlaceFormPicture src={S.image.preview}>
+            <TileIcon size={20} strokeWidth={1.9} style={{ color: tone || 'var(--text-muted)' }} />
+          </PlaceFormPicture>
         </DialogTile>
       }
       tint={tone ? tintOf(tone) : NEUTRAL_TINT}
@@ -605,12 +607,13 @@ function PlaceSearchFields({ state: S, fieldId }: { state: PlaceFormState; field
 }
 
 function PlaceContactAndFiles({ state: S, fieldId }: { state: PlaceFormState; fieldId: string }) {
-  const { canUploadFiles, form, handleChange, t } = S;
+  const { canUploadFiles, placeFiles, form, handleChange, t } = S;
+  const showFiles = canUploadFiles || placeFiles.attached.length > 0;
   return (
     <div className={PANEL}>
       <CardHead icon={<Paperclip size={16} strokeWidth={2} />} title={t('places.formContactSection')} />
       {/* The link and the files side by side, as on a booking. */}
-      <div className={canUploadFiles ? GRID_2 : ''}>
+      <div className={showFiles ? GRID_2 : ''}>
         <EditorField label={t('places.formWebsite')} htmlFor={`${fieldId}-website`}>
           <input
             id={`${fieldId}-website`}
@@ -621,9 +624,12 @@ function PlaceContactAndFiles({ state: S, fieldId }: { state: PlaceFormState; fi
             className={INPUT}
           />
         </EditorField>
-        {canUploadFiles && (
+        {showFiles && (
           <PendingFiles
             files={S.pendingFiles}
+            attached={placeFiles.attached}
+            removalOf={placeFiles.removalOf}
+            canAttach={!!canUploadFiles}
             fileRef={S.fileRef}
             onAdd={S.handleFileAdd}
             onRemove={S.handleRemoveFile}

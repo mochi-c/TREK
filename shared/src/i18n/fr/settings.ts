@@ -276,6 +276,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'par Maurice et une communauté open-source grandissante.',
   'settings.username': "Nom d'utilisateur",
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': "Saisissez votre mot de passe pour changer l'adresse du compte.",
   'settings.role': 'Rôle',
   'settings.roleAdmin': 'Administrateur',
   'settings.oidcLinked': 'Lié avec',
@@ -659,6 +660,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Ressource',
   'settings.pluginActivity.columns.when': 'Quand',
   'settings.pluginActivity.columns.status': 'Résultat',
+  'settings.legColors': 'Une couleur par étape',
+  'settings.legColorsHint':
+    'Sur la carte du jour, chaque trajet en voiture ou à pied a sa propre couleur, et sa pastille dans le programme du jour porte la même.',
   'settings.alwaysShowRoutes': 'Toujours afficher les itinéraires de réservation',
   'settings.alwaysShowRoutesHint':
     "Affiche automatiquement sur la carte l'itinéraire de chaque vol, trajet en train et autre réservation, sans avoir à l'activer un par un.",

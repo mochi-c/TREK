@@ -51,6 +51,7 @@ The General tab controls the following preferences, all saved immediately on cha
 - **Date first in day headings**: lead each day in the day plan with its date and show "Day 1" or the day's title next to it.
 - **Booking route labels**: show or hide station / airport names on booking route endpoint markers.
 - **Always show booking routes**: draw the route for every flight, train and other booking on the map automatically, instead of switching it on per item.
+- **A colour for each leg**: draw every leg of a day's route in its own colour, on the map and on its connector in the day plan. On by default.
 - **Compact markers for unplanned places**: places not planned into any day show as small markers without a photo.
 - **Explore places on the map**: show a POI category pill on the trip map for finding nearby places from OpenStreetMap.
 - **Blur booking codes**: blur confirmation codes and reference numbers (useful when screen-sharing).
@@ -90,7 +91,7 @@ Each GL provider keeps its own saved style, so switching between Mapbox GL and M
 
 The Account tab is a stack of separate cards:
 
-- **Account**: your **profile avatar** (upload or remove), a role badge (admin or user), and your **username** and **email address**. Edits are saved with **Save Profile**. **Delete account** is irreversible and is blocked if you are the only admin.
+- **Account**: your **profile avatar** (upload or remove), a role badge (admin or user), and your **username** and **email address**. Edits are saved with **Save Profile**. A new email address also asks for your current password, unless you sign in through SSO. **Delete account** is irreversible and is blocked if you are the only admin.
 - **Change Password**: current password, new password and confirmation. This card is hidden when the server runs in OIDC-only mode, see [OIDC-SSO](OIDC-SSO). The password rules are shown as a checklist under the new password and tick off as you type.
 - **Two-factor authentication (2FA)**: set up or disable TOTP. After enabling it, backup codes are shown once and can be copied, downloaded, or printed. If your administrator requires 2FA, a notice at the top of the card says so. See [Two-Factor-Authentication](Two-Factor-Authentication).
 - **Passkeys**: add one (confirm your password, then follow your device prompt), rename it, or remove it. **Add a passkey** only appears when the instance has passkeys switched on and a WebAuthn domain resolves; an existing passkey stays listed either way so you can always clean it up. See [Passkeys](Passkeys).

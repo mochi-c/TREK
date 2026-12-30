@@ -5,10 +5,14 @@
  *   offline create/update/delete → enqueue() → optimistic Dexie write (in repo)
  *   online trigger → flush() → replay REST with X-Idempotency-Key header → update Dexie
  */
-import { offlineDb, MUTATION_SCHEMA_VERSION } from '../db/offlineDb'
+import { offlineDb, MUTATION_SCHEMA_VERSION, waitingWrites } from '../db/offlineDb'
+import { entityKey, holdEntity, isFromNewerFormat, waitsBehind } from '../db/waitingWrites'
 import { cacheTourAnswer } from '../db/cacheTour'
 import { apiClient } from '../api/client'
-import { isAuthed } from './authGate'
+import { customRequestBody } from '../api/customTrip'
+import { remapCustomReferences } from '../db/customTripCache'
+import { reconcileCustomWrite } from '../db/reconcileCustomWrite'
+import { isAuthed, trackSyncSession } from './authGate'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs } from './offlinePrefs'
 import { randomId } from '../utils/randomId'
@@ -55,6 +59,7 @@ let _flushRun: Promise<void> | null = null
 // pending rows when it began, so a write queued since then waits for one more
 // pass, which the running flush starts once that pass is done.
 let _flushAgain = false
+let _sentHook: ((tripIds: number[]) => void) | null = null
 
 /**
  * Take the cross-tab flush lock, waiting while another tab holds it. Every open
@@ -102,17 +107,6 @@ export function nextTempId(): number {
 }
 
 /**
- * The entity a queued write targets, as `resource:id`. A create is keyed by its
- * temporary id, which is also what the writes queued against it carry until it
- * syncs. Undefined when the row names no entity (it is then never held back).
- */
-function entityKey(m: QueuedMutation): string | undefined {
-  if (!m.resource) return undefined
-  const id = m.entityId ?? m.tempEntityId ?? (m.method === 'POST' ? m.tempId : undefined)
-  return id === undefined ? undefined : `${m.resource}:${id}`
-}
-
-/**
  * Entities with a parked write ('failed', or a 'conflict' waiting for the user),
  * each with the time of the earliest such write. A later write to the same
  * entity must not overtake it: replayed afterwards by Try again or Keep mine,
@@ -124,23 +118,6 @@ async function parkedEntities(): Promise<Map<string, number>> {
   const held = new Map<string, number>()
   for (const m of parked) holdEntity(held, m)
   return held
-}
-
-function holdEntity(held: Map<string, number>, m: QueuedMutation): void {
-  const key = entityKey(m)
-  if (key === undefined) return
-  const since = held.get(key)
-  if (since === undefined || m.createdAt < since) held.set(key, m.createdAt)
-}
-
-/**
- * Was this write queued by a build whose row format this one does not know? A
- * tab still on the previous bundle, or an install rolled back, would otherwise
- * replay a shape it cannot read. Such a row stays in the queue as it is, for
- * the build that wrote it; a row without a stamp predates it and is format 1.
- */
-function isFromNewerFormat(m: QueuedMutation): boolean {
-  return (m.schemaVersion ?? 1) > MUTATION_SCHEMA_VERSION
 }
 
 /** Pull the server's current entity out of a 409 response body ({ server: {...} }). */
@@ -164,6 +141,9 @@ async function applyServerEntity(mutation: QueuedMutation, server: unknown): Pro
  * server refused it for good. A tour is a place plus its facet, so both go.
  */
 async function dropTempRows(mutation: QueuedMutation): Promise<void> {
+  if (mutation.custom?.kind === 'item' && mutation.custom.expenseId) {
+    await offlineDb.budgetItems.delete(mutation.custom.expenseId)
+  }
   if (mutation.method === 'DELETE' || mutation.tempId === undefined || !mutation.resource) return
   if (mutation.resource === 'tours') {
     await offlineDb.places.delete(mutation.tempId)
@@ -202,6 +182,7 @@ async function remapTempId(mutation: QueuedMutation, realId: number, idMap: Map<
       m.tempEntityId = undefined
     })
   const learned = new Map([[tempId, realId]])
+  await remapCustomReferences(mutation.tripId, learned)
   await offlineDb.mutationQueue
     .where('tripId')
     .equals(mutation.tripId)
@@ -217,7 +198,7 @@ const TEMP_REF_FIELDS = ['place_id', 'reservation_id', 'accommodation_id'] as co
 // booking creates alongside names its place.
 const TEMP_REF_OBJECTS = ['create_accommodation'] as const
 // Resources whose writes carry no version token (see the 409 branch of the flush).
-const UNVERSIONED_RESOURCES = new Set(['assignments', 'days', 'dayNotes', 'tourStationVisits'])
+const UNVERSIONED_RESOURCES = new Set(['assignments', 'days', 'dayNotes', 'tourStationVisits', 'shopping', 'guides'])
 // A new order of a day's visits can name visits created offline.
 const TEMP_REF_LISTS = ['orderedIds'] as const
 // The 404s of a walk's mark that name a part of it that is gone: the trip, the
@@ -492,6 +473,27 @@ export const mutationQueue = {
   },
 
   /**
+   * Does the trip hold writes that a coming flush will send? Until they are out
+   * the server's lists lack them, so laying those over the local rows would take
+   * the user's own changes off the screen. A parked write (failed or a conflict)
+   * does not count, nor does one held back behind it or queued by a newer build:
+   * those can stay for good, and the trip must not miss everyone else's changes
+   * meanwhile. An unreadable queue holds nothing back.
+   */
+  async hasWaitingWrites(tripId: number): Promise<boolean> {
+    try {
+      return (await waitingWrites(tripId)).length > 0
+    } catch {
+      return false
+    }
+  },
+
+  /** Register the one listener told which trips a flush sent writes of, whoever started it. Null clears it. */
+  setSentHook(fn: ((tripIds: number[]) => void) | null): void {
+    _sentHook = fn
+  },
+
+  /**
    * Start a flush for a write that joined the queue while online (see
    * mustQueue). It goes out as soon as the write it waits for is through, not
    * at the next trigger: when a flush is already running, that flush runs one
@@ -527,6 +529,7 @@ export const mutationQueue = {
       return _flushRun
     }
     const run = (async () => {
+      const sent = new Set<number>()
       try {
         // A "mine wins" auto-resolution dropped its base token; one more pass now
         // overwrites the server unconditionally. Bounded: the retried write carries
@@ -536,11 +539,12 @@ export const mutationQueue = {
         let again = true
         while (again) {
           _flushAgain = false
-          const needsRetry = await this._flushPass()
+          const needsRetry = await this._flushPass(sent)
           again = (needsRetry || _flushAgain) && !isEffectivelyOffline() && isAuthed()
         }
       } finally {
         _flushRun = null
+        if (sent.size > 0) _sentHook?.([...sent])
       }
     })()
     _flushRun = run
@@ -549,9 +553,11 @@ export const mutationQueue = {
 
   /**
    * One pass over the pending rows, under the cross-tab lock. Only flush() calls
-   * it. Resolves to true when a write was re-queued for another pass.
+   * it. Resolves to true when a write was re-queued for another pass, and adds
+   * the trips it tried a write of to `sent`.
    */
-  async _flushPass(): Promise<boolean> {
+  async _flushPass(sent: Set<number>): Promise<boolean> {
+    const isCurrent = trackSyncSession()
     const release = await acquireFlushLock()
     // tempId → realId learned during this flush, so a dependent edit/delete
     // queued against an offline-created entity (still holding the negative id)
@@ -587,16 +593,17 @@ export const mutationQueue = {
       // tries it again or discards it. Grows as writes park during this pass.
       const heldEntities = await parkedEntities()
 
-      for (const mutation of pending) {
+      for (const original of pending) {
+        // Earlier creates also rewrite multipart/photo references durably.
+        const mutation = original.custom ? await offlineDb.mutationQueue.get(original.id) : original
+        if (!mutation) continue
         // Re-checked every pass, not just on entry: this loop writes server
         // responses straight into Dexie, and after a logout the proxy points at
         // the shared anonymous database. A flush that started before logout
         // would otherwise seed it with the previous account's rows.
-        if (!isAuthed()) break
+        if (!isCurrent()) break
         if (blockedTrips.has(mutation.tripId)) continue
-        const key = entityKey(mutation)
-        const heldSince = key === undefined ? undefined : heldEntities.get(key)
-        if (heldSince !== undefined && heldSince < mutation.createdAt) continue
+        if (waitsBehind(heldEntities, mutation)) continue
         // Queued by a newer build: not sent, not marked, not dropped. It keeps
         // its place for that build, and the later writes to the same entity
         // wait behind it as they do behind a parked one.
@@ -612,6 +619,7 @@ export const mutationQueue = {
         // Mark as syncing so UI can show progress. The stamp is what lets the
         // next flush tell an in-flight row from one a killed tab abandoned.
         await offlineDb.mutationQueue.update(mutation.id, { status: 'syncing', syncingSince: Date.now() })
+        sent.add(mutation.tripId)
 
         // Resolve a temp-id reference now that earlier CREATEs in this flush
         // may have completed (FIFO order guarantees the CREATE ran first).
@@ -626,7 +634,7 @@ export const mutationQueue = {
         }
         // Placeholder still unresolved → the create it depended on is gone
         // (failed or missing). Surface it as failed rather than firing a 404.
-        if (reqUrl.includes('{id}')) {
+        if (/\{[^}]+\}/.test(reqUrl)) {
           await offlineDb.mutationQueue.update(mutation.id, {
             status: 'failed',
             attempts: mutation.attempts + 1,
@@ -646,13 +654,17 @@ export const mutationQueue = {
           const tokenKey = mutation.resource !== undefined && reqEntityId !== undefined ? `${mutation.resource}:${reqEntityId}` : undefined
           const baseToken = (tokenKey && tokenMap.get(tokenKey)) || mutation.baseUpdatedAt
           if (baseToken) headers['X-Base-Updated-At'] = baseToken
+          if (mutation.attachments) headers['Content-Type'] = 'multipart/form-data'
           const response = await apiClient.request({
             method: mutation.method,
             url: reqUrl,
-            data: bodyToSend(mutation.body, idMap),
+            data: mutation.custom ? customRequestBody(mutation) : bodyToSend(mutation.body, idMap),
             headers,
+            timeout: mutation.attachments ? 60_000 : undefined,
           })
 
+          if (!isCurrent()) break
+          await reconcileCustomWrite(mutation, response.data)
           if (mutation.resource === 'roadtripPreferences') {
             const saved = roadtripPreferencesResponseSchema.parse(response.data)
             await offlineDb.roadtripPreferences.put(saved)
@@ -721,6 +733,7 @@ export const mutationQueue = {
 
           await offlineDb.mutationQueue.delete(mutation.id)
         } catch (err: unknown) {
+          if (!isCurrent()) break
           const httpStatus = (err as { response?: { status: number } })?.response?.status
 
           // A DELETE of something the server no longer has did what it set out
@@ -878,9 +891,11 @@ export const mutationQueue = {
    * later writes that waited behind a parked one are sent right away.
    */
   async discardFailed(): Promise<void> {
+    const failed = await offlineDb.mutationQueue.where('status').equals('failed').toArray()
     await offlineDb.mutationQueue.where('status').equals('failed').delete()
     await userMutationQueue.discardFailed()
     await this.flush()
+    _sentHook?.([...new Set(failed.map(m => m.tripId))])
   },
 
   /** Count unresolved sync conflicts (offline edits the server rejected as stale). */

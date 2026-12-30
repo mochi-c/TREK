@@ -103,6 +103,7 @@ describe('Image notes and place links', () => {
     expect(detail.getByRole('link', { name: 'Open original link' })).toHaveAttribute('href', 'https://example.org/notes');
     await user.click(detail.getByRole('button', { name: 'Unlink Temple' }));
     await waitFor(() => expect(data.guides[0].place_ids).toEqual([]));
+    await waitFor(() => expect(detail.getByRole('button', { name: /^Edit$/ })).toBeEnabled());
     await user.click(detail.getByRole('button', { name: /^Edit$/ }));
     const edited = within(await screen.findByRole('dialog', { name: 'Edit guide' }));
     await user.clear(edited.getByRole('textbox', { name: 'Title' }));

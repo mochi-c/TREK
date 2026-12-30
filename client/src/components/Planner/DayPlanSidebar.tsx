@@ -7,7 +7,7 @@ declare global { interface Window { __dragData: DragDataPayload | null } }
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import { safeHttpUrl } from '../../utils/safeUrl'
-import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Lock, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, TramFront, Zap, MapPin, Globe } from 'lucide-react'
 import type { PlannedTransitLeg } from './transitLeg'
 import { useTransitLegPlanner } from './useTransitLegPlanner'
 import { useDayPlanDragState } from './useDayPlanDragState'
@@ -65,7 +65,7 @@ import { useExchangeRates } from '../../hooks/useExchangeRates'
 import { RES_ICONS, getNoteIcon } from './DayPlanSidebar.constants'
 import { withDayPlanDefaults } from './DayPlanSidebar.defaults'
 import { dayBodyStyle, noteSurface } from './noteSurface'
-import { findTodayDayId } from './today'
+import { scrollDayIntoView, useOpenOnToday } from './useOpenOnToday'
 import { markdownLinkComponents } from '../shared/markdownLink'
 import { RouteConnector, HotelRouteConnector } from './DayPlanSidebarRouteConnector'
 import { resolveLegMode } from './legMode'
@@ -88,8 +88,11 @@ import type { Trip, Day, Place, Category, Assignment, Accommodation, Reservation
 import type { TourPlannedTimes } from '../Tours/tourPresentation'
 import type { TourListItem } from '@trek/shared'
 import { TourDayRowAvatar } from '../Tours/TourDayRowFacts'
-import { DayPlanPlaceSubline } from './DayPlanPlaceSubline'
-import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCK_OVERLAY, LOCK_OVERLAY_HOVER, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
+import { LockOverlay } from './LockOverlay'
+import { StopNumber } from './StopNumber'
+import { stopNumbersOfDay } from './stopNumbers'
+import { DayPlanPlaceSubline, DayPlanStopNote } from './DayPlanPlaceSubline'
+import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
 import { PlanFlightLiveLine } from './flightLive/FlightLiveStrip'
 
 export interface DayPlanSidebarProps {
@@ -272,37 +275,17 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const dayRefs = useRef<Map<number, HTMLElement>>(new Map())
 
-  /** The day that is today, or null when the trip is not running right now. */
-  const todayDayId = useMemo(() => findTodayDayId(days), [days])
-
   const scrollToDay = useCallback((dayId: number) => {
-    const el = dayRefs.current.get(dayId)
-    const container = scrollContainerRef.current
-    if (!el || !container) return
-    // Positioned against the container, not scrollIntoView: the sidebar sits in
-    // a page that also scrolls, and scrollIntoView would drag the whole layout
-    // around to satisfy a scroll inside one column.
-    container.scrollTo({ top: el.offsetTop - container.offsetTop - 8, behavior: 'smooth' })
+    scrollDayIntoView(scrollContainerRef.current, dayRefs.current.get(dayId))
   }, [])
 
-  const jumpToToday = useCallback(() => {
-    if (todayDayId == null) return
-    onSelectDay(todayDayId, true)
-    setExpandedDays(prev => new Set(prev).add(todayDayId))
+  const jumpToDay = useCallback((dayId: number) => {
+    onSelectDay(dayId, true)
+    setExpandedDays(prev => new Set(prev).add(dayId))
     // After the expand has rendered, or the target is measured at its old height.
-    requestAnimationFrame(() => scrollToDay(todayDayId))
-  }, [todayDayId, onSelectDay, scrollToDay])
-
-  // On opening a trip that is running, land on today rather than on day 1 (#1567).
-  // Once per mount, and only while nothing is selected yet: a deep link into a
-  // specific day, or a day the user picked before switching tabs, must win.
-  const autoJumpedRef = useRef(false)
-  useEffect(() => {
-    if (autoJumpedRef.current || todayDayId == null || selectedDayId != null || days.length === 0) return
-    autoJumpedRef.current = true
-    jumpToToday()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayDayId, days.length])
+    requestAnimationFrame(() => scrollToDay(dayId))
+  }, [onSelectDay, scrollToDay])
+  useOpenOnToday(days, selectedDayId, jumpToDay)
   useLayoutEffect(() => {
     if (scrollContainerRef.current && initialScrollTop) {
       scrollContainerRef.current.scrollTop = initialScrollTop
@@ -1398,11 +1381,12 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
     } as unknown as React.MouseEvent)
   }
 
+  const legRow = (dayId: number, seg: RouteSegment) => <RouteConnector seg={seg} dayId={dayId} profile={routeProfile} />
   // A hotel bookend leg opens the mode menu of the stop that owns it, the first stop's
   // incoming mode at the top and the last stop's outgoing mode at the bottom. One no
   // stop owns, a booking's arrival to the hotel, can only have transit planned.
   const hotelLegRow = (dayId: number, leg: { seg: RouteSegment; name: string; targetId?: number }, placement: 'top' | 'bottom') => {
-    const connector = <HotelRouteConnector seg={leg.seg} name={leg.name} profile={routeProfile} placement={placement} />
+    const connector = <HotelRouteConnector {...leg} dayId={dayId} profile={routeProfile} placement={placement} />
     const targetId = leg.targetId
     const planTransit = targetId == null ? transitLegPlanner(dayId, leg.seg) : undefined
     const open = targetId != null
@@ -1473,6 +1457,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
           }
           const isExpanded = expandedDays.has(day.id)
           const da = getDayAssignments(day.id)
+          const stopNumbers = stopNumbersOfDay(da)
           const formattedDate = formatDate(day.date, locale)
           const heading = dayHeadingParts(day.title || t('dayplan.dayN', { n: index + 1 }), formattedDate, dateFirst)
           const loc = da.find(a => a.place?.lat && a.place?.lng)
@@ -1949,12 +1934,8 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                               >
                                 {dayRowTour ? <TourDayRowAvatar tour={dayRowTour} size={32} /> : <PlaceAvatar place={place} category={cat} size={32} />}
                                 {/* Hover/locked overlay */}
-                                {(lockHoverId === assignment.id || isLocked) && (
-                                  <span className="absolute inset-0 grid place-items-center rounded-full transition-colors"
-                                    style={{ background: isLocked ? LOCK_OVERLAY : LOCK_OVERLAY_HOVER }}>
-                                    <Lock size={14} strokeWidth={2.5} className="text-accent-text" style={{ color: 'white' }} />
-                                  </span>
-                                )}
+                                {(lockHoverId === assignment.id || isLocked) && <LockOverlay locked={isLocked} />}
+                                <StopNumber value={stopNumbers.get(assignment.id)} />
                               </button>
                             </Tooltip>
                             <div style={{ flex: 1, minWidth: 0 }}>
@@ -1983,17 +1964,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                               <DayPlanPlaceSubline place={place} cat={cat} tourTimes={tourTimes} isTourPlace={!!isTourPlace} timeFormat={timeFormat} assignmentId={assignment.id} tourStageKey={assignment.tour_stage_key} />
                               {/* TIME-02: the tour's end runs past the start of the day's next timed item. */}
                               {dayRowTour && <TourOverrunLine overrun={dayItemOverrun(merged, idx, day.id, tourOfPlace)} />}
-                              {assignment.notes && (
-                                // Day-specific note on this stop (#2163) — one muted
-                                // caption line so the timeline shows the note exists
-                                // without swallowing the row.
-                                <Tooltip label={t('places.assignmentNotes')}>
-                                  <div className="mt-0.5 flex min-w-0 items-center gap-1 text-content-muted" style={fs(10.5)}>
-                                    <StickyNote size={10} strokeWidth={2} className="flex-none" />
-                                    <span className="truncate">{assignment.notes}</span>
-                                  </div>
-                                </Tooltip>
-                              )}
+                              {assignment.notes && <DayPlanStopNote text={assignment.notes} />}
                               {(() => {
                                 const linked = getAssignmentReservations(reservations, assignment.id)
                                 if (linked.length === 0) return null
@@ -2110,12 +2081,10 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                           {routeLegs[day.id]?.[assignment.id] && (canEditDays ? (
                             <Tooltip label={t('dayplan.transportMode.change')} placement="top">
                               <div role="button" tabIndex={0}  onClick={e => openLegModeMenu(e, assignment.id, day.id, routeLegs[day.id]![assignment.id])} onKeyDown={e => openLegMenuByKey(e, m => openLegModeMenu(m, assignment.id, day.id, routeLegs[day.id]![assignment.id]))} style={{ cursor: 'pointer' }} aria-label={t('dayplan.transportMode.change')}>
-                                <RouteConnector seg={routeLegs[day.id]![assignment.id]} profile={routeProfile} />
+                                {legRow(day.id, routeLegs[day.id]![assignment.id])}
                               </div>
                             </Tooltip>
-                          ) : (
-                            <RouteConnector seg={routeLegs[day.id]![assignment.id]} profile={routeProfile} />
-                          ))}
+                          ) : legRow(day.id, routeLegs[day.id]![assignment.id]))}
                           </React.Fragment>
                         )
                       }
@@ -2340,7 +2309,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                           {daySchedule.byReservation[day.id]?.[res.id]?.map(si => <PluginDayScheduleRow key={`${si.pluginId}:${si.id}`} item={si} />)}
                           {routeLegs[day.id]?.[res.id] && (() => {
                             const nextPlaceId = merged.slice(idx + 1).find(i => i.type === 'place' && i.data.place?.lat && i.data.place?.lng)?.data.id
-                            const connector = <RouteConnector seg={routeLegs[day.id]![res.id]} profile={routeProfile} />
+                            const connector = legRow(day.id, routeLegs[day.id]![res.id])
                             return canEditDays && nextPlaceId != null ? (
                               <Tooltip label={t('dayplan.transportMode.change')} placement="top">
                                 <div role="button" tabIndex={0}  onClick={e => openIncomingLegModeMenu(e, Number(nextPlaceId), day.id, routeLegs[day.id]![res.id])} onKeyDown={e => openLegMenuByKey(e, m => openIncomingLegModeMenu(m, Number(nextPlaceId), day.id, routeLegs[day.id]![res.id]))} style={{ cursor: 'pointer' }} aria-label={t('dayplan.transportMode.change')}>

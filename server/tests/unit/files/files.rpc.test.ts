@@ -14,6 +14,8 @@ import type { UsersRepository } from '../../../src/db/repositories/Users.reposit
 import { PluginGuards } from '../../../src/nest-rpc/plugin-guards.service';
 import { createTestPluginRegistry } from '../../../src/nest-rpc/rpc-kit/testing';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
+import type { TripWriter } from '../../../src/nest/common/trip-writer';
+import type { AllowedFileTypesService } from '../../../src/nest/files/allowed-file-types.service';
 import { FilesModule } from '../../../src/nest/files/files.module';
 import { FilesRpc } from '../../../src/nest/files/files.rpc';
 import { FilesService } from '../../../src/nest/files/files.service';
@@ -46,6 +48,7 @@ function build(
     allow?: (a: string) => boolean;
     documents?: boolean;
     attached?: boolean;
+    allowedTypes?: string;
   } = {},
 ) {
   const realtime = { broadcast: vi.fn() } as unknown as RealtimeService & { broadcast: ReturnType<typeof vi.fn> };
@@ -64,7 +67,10 @@ function build(
     ),
     findForeignLinkTarget: vi.fn(() => opts.foreign ?? null),
     createFile: vi.fn((_t: number, meta: Record<string, unknown>) => ({ id: 130, ...meta })),
-    createFileLink: vi.fn(() => [{ file_id: 2 }]),
+    linkFile: vi.fn(async (id: number, targets: Record<string, unknown>, writer: TripWriter) => {
+      writer.events.emit('file:updated', { file: { id, ...targets } } as never);
+      return [{ file_id: id }];
+    }),
     updateFile: vi.fn((id: number) => ({ id })),
     softDeleteFile: vi.fn(),
     isAttached: vi.fn(async () => opts.attached ?? false),
@@ -102,7 +108,9 @@ function build(
   // keep exercising that code rather than a stub of it.
   (files as unknown as { readContent: FilesService['readContent'] }).readContent =
     FilesService.prototype.readContent.bind({ getFileById: files.getFileById, storage } as unknown as FilesService);
-  const rpc = new FilesRpc(files, realtime, usersRepo, guards, storage, addons);
+  const rpc = new FilesRpc(files, realtime, usersRepo, guards, storage, addons, {
+    get: async () => opts.allowedTypes ?? '*',
+  } as unknown as AllowedFileTypesService);
   const host = (...grants: string[]) =>
     new PluginRpcHost('p', new Set(grants), makeDeps(), createTestPluginRegistry([rpc]));
   return { files, realtime, permissions, storage, host };
@@ -405,7 +413,7 @@ describe('FilesRpc writes', () => {
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { place_id: 7 } }), 42)) as RpcError;
     expect(res.error.message).toBe('place 7 does not belong to trip 1');
-    expect(f.files.createFileLink).not.toHaveBeenCalled();
+    expect(f.files.linkFile).not.toHaveBeenCalled();
   });
 
   it('M1: files.createLink stringifies a provided place_id and files.update leaves an entirely absent reservation_id as undefined', async () => {
@@ -413,11 +421,11 @@ describe('FilesRpc writes', () => {
     await f
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { place_id: 11 } }), 42);
-    expect(f.files.createFileLink).toHaveBeenCalledWith(2, {
-      reservation_id: null,
-      assignment_id: null,
-      place_id: '11',
-    });
+    expect(f.files.linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: null, assignment_id: null, place_id: '11' },
+      expect.objectContaining({ userId: 42 }),
+    );
 
     await f
       .host('db:write:files')
@@ -513,6 +521,7 @@ describe('FilesRpc writes', () => {
         guards,
         storage,
         { isEnabledForTrip: vi.fn(async () => true) } as unknown as AddonsService,
+        { get: async () => '*' } as unknown as AllowedFileTypesService,
       );
       const host = new PluginRpcHost('p', new Set(['db:write:files']), makeDeps(), createTestPluginRegistry([rpc]));
       const input = { name: 'a.pdf', content_base64: b64('x') };
@@ -530,7 +539,25 @@ describe('FilesRpc writes', () => {
     await f
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { reservation_id: 9, assignment_id: 3 } }), 42);
-    expect(f.files.createFileLink).toHaveBeenCalledWith(2, { reservation_id: '9', assignment_id: '3', place_id: null });
+    expect(f.files.linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: '9', assignment_id: '3', place_id: null },
+      expect.objectContaining({ userId: 42 }),
+    );
+  });
+
+  it('FILES-RPC-025 a new link reaches every open tab of the trip, and the plugin gets the links', async () => {
+    const f = build();
+    const res = (await f
+      .host('db:write:files')
+      .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { reservation_id: 9 } }), 42)) as RpcResponse;
+    expect(res.result).toEqual([{ file_id: 2 }]);
+    expect(f.realtime.broadcast).toHaveBeenCalledExactlyOnceWith(
+      1,
+      'file:updated',
+      { file: expect.objectContaining({ id: 2, reservation_id: '9' }) },
+      undefined,
+    );
   });
 
   it('FILES-RPC-016d create stores its optional link ids as strings', async () => {
@@ -575,13 +602,13 @@ describe('FilesRpc writes', () => {
     expect(opts).toEqual({ contentType: 'application/pdf' });
   });
 
-  it('FILES-RPC-019 create defaults the stored contentType like the returned mimetype', async () => {
+  it('FILES-RPC-019 create takes the stored contentType from the name when the plugin sends none', async () => {
     const f = build();
     await f
       .host('db:write:files')
       .dispatch(req('files.create', { tripId: 1, input: { name: 'a.pdf', content_base64: b64('x') } }), 42);
     const [, , , opts] = (f.storage.put as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(opts).toEqual({ contentType: 'application/octet-stream' });
+    expect(opts).toEqual({ contentType: 'application/pdf' });
   });
 
   it('FILES-RPC-020 a failed put creates no DB row and broadcasts nothing', async () => {
@@ -616,5 +643,28 @@ describe('FilesRpc writes', () => {
 
   it('FILES-RPC-017 the class is listed in its module providers', () => {
     expectRegisteredProvider(FilesModule, FilesRpc);
+  });
+});
+
+describe('FilesRpc allowed file types', () => {
+  const create = async (f: ReturnType<typeof build>, input: Record<string, unknown>) =>
+    f.host('db:write:files').dispatch(req('files.create', { tripId: 1, input }), 42);
+
+  it('FILES-RPC-TYPES-001 refuses a type the admin left off the list, before storing anything', async () => {
+    const f = build({ allowedTypes: 'pdf,jpg' });
+    const refused = (await create(f, { name: 'dump.zip', content_base64: b64('x') })) as RpcError;
+    expect(refused.error).toMatchObject({ code: 'BAD_PARAMS' });
+    expect(refused.error.message).toContain("'.zip'");
+    expect(f.storage.put).not.toHaveBeenCalled();
+    expect((await create(f, { name: 'visa.pdf', content_base64: b64('x') })).ok).toBe(true);
+  });
+
+  it('FILES-RPC-TYPES-002 stores the content type of the name, not the one the plugin sent', async () => {
+    const f = build();
+    await create(f, { name: 'visa.pdf', content_base64: b64('x'), mimetype: 'text/html' });
+    expect(f.storage.put).toHaveBeenCalledWith('files', expect.any(String), expect.anything(), {
+      contentType: 'application/pdf',
+    });
+    expect(vi.mocked(f.files.createFile).mock.calls[0][1]).toMatchObject({ mimetype: 'application/pdf' });
   });
 });

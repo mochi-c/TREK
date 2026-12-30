@@ -594,7 +594,7 @@ describe('Native shopping lists', () => {
     await savePurchase(user);
     expect(data.items[0]).toMatchObject({ expected_price: 13.5, purchased: true, quantity: 2, buyer_ids: [1, 2],
       associations: [{ place_id: 5 }, { place_id: 6 }], description: 'Green tea' });
-    expect(screen.queryByRole('button', { name: 'Edit Tea × 2' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Tea × 2' })).not.toBeInTheDocument());
   });
   it.each([false, true])('an unpriced item can be purchased for zero (mobile=%s)', async mobile => {
     data.items[0].expected_price = null;
@@ -1019,6 +1019,6 @@ describe('Native shopping lists', () => {
       associations: [{ place_id: 6 }], budget_item_id: 42, expected_price: 12.35, quantity: 2,
       photos: [{ id: 'bf904c5d-370a-44b7-8944-fba734e5fcc2', mime: 'image/png' }],
     }));
-    expect(screen.queryByRole('button', { name: 'Edit Tea × 2' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Tea × 2' })).not.toBeInTheDocument());
   });
 });

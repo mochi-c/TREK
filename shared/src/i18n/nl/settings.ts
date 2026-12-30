@@ -273,6 +273,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'door Maurice en een groeiende open-source community.',
   'settings.username': 'Gebruikersnaam',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'Voer je wachtwoord in om het adres van het account te wijzigen.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Beheerder',
   'settings.oidcLinked': 'Gekoppeld met',
@@ -650,6 +651,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Bron',
   'settings.pluginActivity.columns.when': 'Wanneer',
   'settings.pluginActivity.columns.status': 'Resultaat',
+  'settings.legColors': 'Een kleur per traject',
+  'settings.legColorsHint':
+    'Op de kaart van een dag krijgt elke rit en elke wandeling een eigen kleur, en het label in het dagplan heeft dezelfde kleur.',
   'settings.alwaysShowRoutes': 'Boekingsroutes altijd tonen',
   'settings.alwaysShowRoutesHint':
     'Toont automatisch de route van elke vlucht, trein en andere boeking op de kaart, zonder dat u dit per boeking hoeft in te schakelen.',

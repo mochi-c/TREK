@@ -273,6 +273,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice és egy növekvő nyílt forráskódú közösség által.',
   'settings.username': 'Felhasználónév',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'A fiók címének módosításához add meg a jelszavadat.',
   'settings.role': 'Szerepkör',
   'settings.roleAdmin': 'Adminisztrátor',
   'settings.oidcLinked': 'Összekapcsolva:',
@@ -651,6 +652,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Erőforrás',
   'settings.pluginActivity.columns.when': 'Mikor',
   'settings.pluginActivity.columns.status': 'Eredmény',
+  'settings.legColors': 'Saját szín minden szakasznak',
+  'settings.legColorsHint':
+    'A nap térképén minden autós és gyalogos szakasz saját színt kap, és a napi tervben a címkéje is ugyanolyan színű.',
   'settings.alwaysShowRoutes': 'Mindig jelenjenek meg a foglalási útvonalak',
   'settings.alwaysShowRoutesHint':
     'Automatikusan megjeleníti minden repülőjárat, vonat és egyéb foglalás útvonalát a térképen, nincs szükség egyenkénti bekapcsolásra.',

@@ -20,8 +20,11 @@ import { todoHandlers } from './todo';
 import { toursHandlers } from './tours';
 import { tripsHandlers } from './trips';
 import { vacayHandlers } from './vacay';
+import { http, HttpResponse } from 'msw';
 
 export const defaultHandlers = [
+  http.get('/api/trips/:tripId/guides', () => HttpResponse.json({ guides: [], targets: [] })),
+  http.get('/api/trips/:tripId/shopping', () => HttpResponse.json({ lists: [], items: [], targets: [], buyers: [] })),
   ...authHandlers,
   ...settingsHandlers,
   ...addonHandlers,

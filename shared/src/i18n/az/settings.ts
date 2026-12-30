@@ -369,6 +369,7 @@ const settings: TranslationStrings = {
 
   'settings.username': 'İstifadəçi adı',
   'settings.email': 'E-poçt',
+  'settings.emailPasswordHint': 'Hesabın ünvanını dəyişmək üçün parolunuzu daxil edin.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Əlaqələndirilib:',
@@ -697,6 +698,9 @@ const settings: TranslationStrings = {
   'settings.offline.banner.conflicts': 'Ziddiyyətlər: {count}',
   'settings.offline.banner.conflicts.one': 'Ziddiyyətlər: {count}',
 
+  'settings.legColors': 'Hər hissə üçün ayrı rəng',
+  'settings.legColorsHint':
+    'Günün xəritəsində hər sürüş və piyada yolu öz rəngini alır, gün planındakı nişanı da eyni rəngdə olur.',
   'settings.alwaysShowRoutes': 'Rezervasiya marşrutlarını həmişə göstər',
   'settings.alwaysShowRoutesHint':
     'Hər uçuş, qatar və digər rezervasiyanın marşrutunu xəritədə avtomatik göstərin, hər biri üçün ayrıca aktivləşdirməyə ehtiyac yoxdur.',

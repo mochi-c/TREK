@@ -1,6 +1,6 @@
 import { render, screen, waitFor, fireEvent, act, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
-import { buildUser, buildTrip, buildPlace, buildCategory, buildReservation } from '../../../tests/helpers/factories';
+import { buildUser, buildTrip, buildPlace, buildCategory, buildReservation, buildTripFile } from '../../../tests/helpers/factories';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { useAuthStore } from '../../store/authStore';
 import { useTripStore } from '../../store/tripStore';
@@ -421,6 +421,13 @@ describe('PlaceInspector', () => {
     const { container } = render(<PlaceInspector {...defaultProps} />);
     const fileInput = container.querySelector('input[type="file"]');
     expect(fileInput).toBeTruthy();
+  });
+
+  it('FE-PLANNER-INSPECTOR-114: the hidden file input is held by its button, not by the card (#3479)', () => {
+    // Placed against the card it lies below the card's edge, and taking the focus after an
+    // upload scrolls the whole card to it: the head is gone and no scrolling brings it back.
+    const { container } = render(<PlaceInspector {...defaultProps} />);
+    expect(container.querySelector('input[type="file"]')?.parentElement).toHaveClass('relative');
   });
 
   // ── Reservation chip ───────────────────────────────────────────────────────
@@ -1134,6 +1141,28 @@ describe('PlaceInspector', () => {
     expect(screen.getByText('2.0 KB')).toBeTruthy();
     expect(screen.getByText('3.0 MB')).toBeTruthy();
     expect(screen.getByText('unknown.bin')).toBeTruthy();
+  });
+
+  it('FE-PLANNER-INSPECTOR-115: a long attached file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `map-${'a'.repeat(64)}.pdf`;
+    render(<PlaceInspector {...defaultProps} files={[buildTripFile({ place_id: defaultProps.place.id, original_name: name })]} />);
+    fireEvent.click(screen.getByText('1 file'));
+    await user.hover(await screen.findByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+  });
+
+  it('FE-PLANNER-INSPECTOR-116: a file row deletes the file of the place, not the file of a booking (#3480)', async () => {
+    const deleteFile = vi.fn().mockResolvedValue(undefined);
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true });
+    seedStore(useTripStore, { trip: buildTrip({ id: 1, user_id: 1 }), deleteFile });
+    const own = buildTripFile({ id: 7, place_id: defaultProps.place.id, original_name: 'map.pdf' });
+    const booked = buildTripFile({ id: 8, reservation_id: 9, original_name: 'ticket.pdf' });
+    render(<PlaceInspector {...defaultProps} files={[own, booked]} reservations={[buildReservation({ id: 9, place_id: own.place_id })]} />);
+    fireEvent.click(screen.getByText('2 files'));
+    expect(screen.queryByRole('button', { name: 'Delete: ticket.pdf' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: map.pdf' }));
+    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith(1, 7));
   });
 
   it('FE-PLANNER-INSPECTOR-062: clicking an attached file opens it', async () => {
@@ -1852,50 +1881,6 @@ describe('PlaceInspector blur booking codes (#2457)', () => {
   it('FE-PLANNER-INSPECTOR-104: with the setting off the strip shows the code plainly', () => {
     renderWithBooking(false);
     expect(isBlurred(screen.getByText(/TABLE-SECRET/))).toBe(false);
-  });
-});
-
-// ── Folding the card over the map (#3039) ─────────────────────────────────────
-
-describe('PlaceInspector folded to its head (#3039)', () => {
-  it('FE-PLANNER-INSPECTOR-112: Collapse folds the card to its name and keeps the place open; Expand unfolds it', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    const { container } = render(<PlaceInspector {...defaultProps} onClose={onClose} collapsible />);
-
-    await user.click(screen.getByRole('button', { name: 'Collapse' }));
-
-    expect(screen.getByText('Eiffel Tower')).toBeInTheDocument();
-    expect(screen.queryByText('Champ de Mars, Paris')).toBeNull();
-    // Hidden, not unmounted: the body and its plugin frames keep their state.
-    expect(screen.getByTestId('inspector-scroll')).toHaveClass('hidden');
-    expect(container.querySelector('footer')).toHaveClass('hidden');
-    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false');
-    expect(onClose).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Expand' }));
-
-    expect(screen.getByText('Champ de Mars, Paris')).toBeInTheDocument();
-    expect(screen.getByTestId('inspector-scroll')).toHaveClass('flex');
-    expect(container.querySelector('footer')).toHaveClass('flex');
-  });
-
-  it('FE-PLANNER-INSPECTOR-113: the next place opens in full, and a card that may not fold offers no button', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<PlaceInspector {...defaultProps} collapsible />);
-    await user.click(screen.getByRole('button', { name: 'Collapse' }));
-
-    const louvre = buildPlace({ id: 2, name: 'Louvre', address: 'Rue de Rivoli, Paris', lat: 48.86, lng: 2.34 });
-    rerender(<PlaceInspector {...defaultProps} place={louvre} collapsible />);
-    expect(screen.getByText('Rue de Rivoli, Paris')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute('aria-expanded', 'true');
-
-    // Back on the first place it is open in full too: the fold went with the selection.
-    rerender(<PlaceInspector {...defaultProps} collapsible />);
-    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute('aria-expanded', 'true');
-
-    rerender(<PlaceInspector {...defaultProps} place={louvre} />);
-    expect(screen.queryByRole('button', { name: 'Collapse' })).toBeNull();
   });
 });
 

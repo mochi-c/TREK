@@ -15,6 +15,11 @@ import { ToastContainer } from '../shared/Toast';
 // here unregisters, so they outlive the test and can fire, and log, while the
 // file's worker shuts down. Nothing here is about sync.
 vi.mock('../../sync/syncTriggers', () => ({ registerSyncTriggers: vi.fn(), unregisterSyncTriggers: vi.fn() }));
+// It also starts the offline trip download, which would outlive the test the same way.
+vi.mock('../../sync/tripSyncManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../sync/tripSyncManager')>();
+  return { ...actual, tripSyncManager: { ...actual.tripSyncManager, syncAll: vi.fn(async () => ({ status: 'done', trips: 0 })) } };
+});
 
 beforeEach(() => {
   resetAllStores();
@@ -134,6 +139,15 @@ describe('AccountTab – Profile', () => {
     render(<AccountTab />);
     await user.click(screen.getByRole('button', { name: /save profile/i }));
     expect(updateProfileMock).toHaveBeenCalledWith({ username: 'testuser', email: 'test@example.com' });
+  });
+
+  it('FE-COMP-ACCOUNT-013b: a new email address brings up the field for the current password', async () => {
+    const user = userEvent.setup();
+    render(<AccountTab />);
+    expect(document.getElementById('account-email-password')).toBeNull();
+    await user.type(screen.getByDisplayValue('test@example.com'), '.org');
+    expect(document.getElementById('account-email-password')).toHaveAttribute('type', 'password');
+    expect(screen.getByText(/enter your password to move the account/i)).toBeInTheDocument();
   });
 
   it('FE-COMP-ACCOUNT-014: editing username and saving calls updateProfile with new value', async () => {
@@ -879,9 +893,14 @@ describe('AccountTab – Modals and field edits', () => {
     const emailInput = screen.getByDisplayValue('test@example.com');
     await user.clear(emailInput);
     await user.type(emailInput, 'new@example.com');
+    await user.type(screen.getByLabelText('Current password', { selector: '#account-email-password' }), 'Secret2026!x');
     await user.click(screen.getByRole('button', { name: /save profile/i }));
 
-    expect(updateProfile).toHaveBeenCalledWith({ username: 'testuser', email: 'new@example.com' });
+    expect(updateProfile).toHaveBeenCalledWith({
+      username: 'testuser',
+      email: 'new@example.com',
+      current_password: 'Secret2026!x',
+    });
   });
 
   it('FE-COMP-ACCOUNT-069: hovering the password and camera buttons leaves no inline style behind', () => {

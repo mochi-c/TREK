@@ -51,7 +51,7 @@ The parameter takes the planner's internal tab ids, which are historic German na
 | Costs | `finanzplan` |
 | Files | `dateien` |
 | Collab | `collab` |
-| A trip-page plugin | `plugin:<plugin-id>` |
+| A plugin's planner tab | `plugin:<plugin-id>` |
 
 The parameter is consumed on arrival and disappears from the address bar; switching tabs afterwards works normally, and a reload keeps whatever tab you were last on.
 
@@ -132,6 +132,10 @@ Shows a row of category buttons on the trip map for finding nearby restaurants, 
 When **On**, every booking that has a route (flight, train, car leg, etc.) shows its route line on the map automatically, on every trip, without needing the per-booking toggle. A switch, off by default.
 
 This only sets the *default* for a trip you haven't touched before. If you've already used the per-booking toggle or the trip's "show all / hide all" button (in the day-plan toolbar) on a given trip, that choice is remembered for that trip and isn't overridden by changing this setting afterwards.
+
+## A colour for each leg
+
+On the map of a selected day, every leg of the route is drawn in a colour of its own, whether you drive, walk or cycle it, and the leg's connector in the day plan wears the same colour. So you can tell which way leads from which stop to which, also where the day uses a road more than once. A switch, on by default. When off, all legs are drawn in one blue.
 
 ## Compact markers for unplanned places
 

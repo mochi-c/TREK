@@ -90,7 +90,7 @@ export function ShoppingPlaceSection({ tripId, placeId, mobile = false, hideWhen
             }}><Trash2 size={mobile ? 14 : 13} strokeWidth={2} /></button>
         </ShoppingRecordActions>} />; })}
     </div>}
-    {shopping.canEdit && <div className={`grid gap-2 ${links.length ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    {shopping.canEdit && !shopping.loading && <div className={`grid gap-2 ${links.length ? 'grid-cols-2' : 'grid-cols-1'}`}>
       {mobile ? <AddFieldButton icon={ShoppingBag} label={t('common.create')} ariaLabel={text('addShopping')} onClick={create} disabled={busy} />
         : <AddRowButton raised onClick={create} disabled={busy}>{text('addShopping')}</AddRowButton>}
       {links.length > 0 && <ShoppingLinkPicker mobile={mobile} disabled={busy}

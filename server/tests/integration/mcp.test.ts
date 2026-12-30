@@ -18,9 +18,9 @@ import { OauthService } from '../../src/nest/oauth/oauth.service';
 import { setPluginMcpToolSource } from '../../src/plugin-mcp-tools';
 import { generateToken } from '../helpers/auth';
 import { countRows, deleteRows, findRow, findRows } from '../helpers/factories/rows';
-import { setAddonEnabled } from '../helpers/factories/settings';
+import { setAddonEnabled, setAppSetting } from '../helpers/factories/settings';
 import { makeMcpToken } from '../helpers/factories/tokens';
-import { makeUser } from '../helpers/factories/users';
+import { makeUser, makeUserWithMfa } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
 import { MikroORM } from '@mikro-orm/core';
@@ -368,6 +368,61 @@ describe('MCP session management', () => {
     // Without this header the Fetch spec hides Mcp-Session-Id from the client, so it can never
     // echo it back and every tool call mints a fresh session until the cap kills the connection.
     expect(String(res.headers['access-control-expose-headers'] ?? '').toLowerCase()).toContain('mcp-session-id');
+  });
+
+  describe('MCP: the warning about a missing mcp-session-id', () => {
+    const ACCEPT = 'application/json, text/event-stream';
+    const INITIALIZE = {
+      jsonrpc: '2.0',
+      method: 'initialize',
+      id: 1,
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+    };
+
+    /** POST to /mcp without a session id: the status, and whether the log blames a lost id. */
+    async function postWithoutSession(body: object, headers: Record<string, string> = {}) {
+      const { user } = await makeUser(orm);
+      await setAddonEnabled(orm, 'mcp', true);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const res = await request(app)
+          .post('/mcp')
+          .set({ Authorization: `Bearer ${generateToken(user.id)}`, Accept: ACCEPT, ...headers })
+          .send(body);
+        const warned = warn.mock.calls.some(([msg]) => String(msg).includes('POST without mcp-session-id'));
+        return { status: res.status, warned };
+      } finally {
+        warn.mockRestore();
+      }
+    }
+
+    it('MCP-WARN-001: stays quiet for an initialize, which never has an id yet', async () => {
+      expect(await postWithoutSession(INITIALIZE)).toEqual({ status: 200, warned: false });
+    });
+
+    it('MCP-WARN-002: stays quiet for an initialize the SDK turns away', async () => {
+      expect(await postWithoutSession(INITIALIZE, { Accept: 'application/json' })).toEqual({
+        status: 406,
+        warned: false,
+      });
+    });
+
+    it('MCP-WARN-003: stays quiet for a newer client asking for a protocol the SDK does not speak', async () => {
+      const discover = { jsonrpc: '2.0', method: 'server/discover', id: 1, params: {} };
+      expect(await postWithoutSession(discover, { 'MCP-Protocol-Version': '2026-07-28' })).toEqual({
+        status: 400,
+        warned: false,
+      });
+    });
+
+    it('MCP-WARN-004: warns when a call or the initialized notification comes without the id', async () => {
+      const call = { jsonrpc: '2.0', method: 'tools/list', id: 2, params: {} };
+      const initialized = { jsonrpc: '2.0', method: 'notifications/initialized' };
+      const version = { 'MCP-Protocol-Version': '2025-06-18' };
+      expect(await postWithoutSession(call)).toEqual({ status: 400, warned: true });
+      expect(await postWithoutSession(call, version)).toEqual({ status: 400, warned: true });
+      expect(await postWithoutSession(initialized, version)).toEqual({ status: 400, warned: true });
+    });
   });
 
   it('MCP — GET without mcp-session-id returns 400', async () => {
@@ -855,5 +910,50 @@ describe('MCP bearer-token verification runs inside the HTTP request context (Pl
     const after = (await findRow(orm, McpTokens, { id: tokenId }))?.last_used_at;
     expect(after).not.toBeNull();
     expect(after).not.toBe(before);
+  });
+});
+
+describe('MCP and the require_mfa policy', () => {
+  const init = (token: string, sessionId?: string) => {
+    const req = request(app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Accept', 'application/json, text/event-stream');
+    if (sessionId) req.set('Mcp-Session-Id', sessionId);
+    return req.send({
+      jsonrpc: '2.0',
+      method: sessionId ? 'tools/list' : 'initialize',
+      id: 1,
+      params: sessionId
+        ? {}
+        : { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+    });
+  };
+
+  it('MCP-MFA-001: an account without a second factor is refused with every kind of token, in an open session too', async () => {
+    await setAddonEnabled(orm, 'mcp', true);
+    const { user } = await makeUser(orm);
+    const web = generateToken(user.id);
+    const { rawToken } = await makeMcpToken(orm, user.id);
+    const { accessToken } = await mintOauthToken(user.id, MCP_AUDIENCE);
+    const opened = await init(web);
+    expect(opened.status).toBe(200);
+
+    await setAppSetting(orm, 'require_mfa', 'true');
+
+    const answers = await Promise.all([web, rawToken, accessToken].map((token) => init(token)));
+    expect(answers.map((res) => res.status)).toEqual([403, 403, 403]);
+    for (const res of answers) {
+      expect(res.body.error.message).toContain('Two-factor authentication is required');
+      expect(res.headers['www-authenticate']).toBeUndefined();
+    }
+    expect((await init(web, opened.headers['mcp-session-id'])).status).toBe(403);
+  });
+
+  it('MCP-MFA-002: an account with TOTP goes on working', async () => {
+    await setAddonEnabled(orm, 'mcp', true);
+    await setAppSetting(orm, 'require_mfa', 'true');
+    const { user } = await makeUserWithMfa(orm);
+    expect((await init(generateToken(user.id))).status).toBe(200);
   });
 });

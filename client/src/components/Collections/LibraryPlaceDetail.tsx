@@ -6,6 +6,7 @@ import { entityGradient } from '../../utils/gradients';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { DialogShell } from '../shared/DialogShell';
+import MarkdownText from '../shared/MarkdownText';
 import { NavigationMenu } from '../shared/NavigationMenu';
 import { Tooltip } from '../shared/Tooltip';
 import { originPairs, type ListPair, type TripDetail, type TripOrigin, type TripPair } from './libraryPairs';
@@ -147,8 +148,13 @@ function DetailFooter({
         </>
       )}
       {trip && !list && (
-        <button type="button" className="col-detail-btn" onClick={() => onSaveToList(trip.origin, trip.detail)}>
-          <BookmarkPlus size={14} /> {t('inspector.saveToCollection')}
+        <button
+          type="button"
+          className="col-detail-btn"
+          aria-label={t('inspector.saveToCollection')}
+          onClick={() => onSaveToList(trip.origin, trip.detail)}
+        >
+          <BookmarkPlus size={14} /> {t('inspector.saveToCollectionShort')}
         </button>
       )}
       {list && (
@@ -212,7 +218,7 @@ export default function LibraryPlaceDetail({
           {edit.editing ? (
             <PlaceEditForm edit={edit} categories={categories} t={t} />
           ) : (
-            description && <div className="col-detail-md whitespace-pre-wrap">{description}</div>
+            description && <MarkdownText className="col-detail-md">{description}</MarkdownText>
           )}
         </div>
         {entry && (

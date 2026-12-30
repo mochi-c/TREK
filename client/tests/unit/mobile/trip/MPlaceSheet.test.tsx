@@ -7,6 +7,8 @@ import type { MTripShellApi, TripPlanner } from '../../../../src/mobile/screens/
 import { useAddonStore } from '../../../../src/store/addonStore'
 import { useSaveToCollectionStore } from '../../../../src/store/saveToCollectionStore'
 import { useTripStore } from '../../../../src/store/tripStore'
+import { useAuthStore } from '../../../../src/store/authStore'
+import { buildTrip, buildUser } from '../../../helpers/factories'
 import { __clearEnrichmentCacheForTests } from '../../../../src/components/Planner/placeEnrichment'
 import { openFile } from '../../../../src/utils/fileDownload'
 import type { Assignment, Category, Day, Place, TripFile, TripMember } from '../../../../src/types'
@@ -374,6 +376,25 @@ describe('MPlaceSheet', () => {
     expect(openFile).toHaveBeenCalledWith('/uploads/files/ticket.pdf', 'ticket.pdf')
   })
 
+  it('FE-MOB-PLSH-043: each of the place\'s files has its own delete button, which moves it to the trash (#3480)', async () => {
+    const deleteFile = vi.fn().mockResolvedValue(undefined)
+    useAuthStore.setState({ user: buildUser({ id: 1 }), isAuthenticated: true })
+    useTripStore.setState({ trip: buildTrip({ id: 5, user_id: 1 }), budgetItems: [], deleteFile })
+    renderSheet()
+    fireEvent.click(screen.getByText('2 files'))
+    vi.mocked(openFile).mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: ticket.pdf' }))
+    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith(5, 71))
+    expect(openFile).not.toHaveBeenCalled()
+  })
+
+  it('FE-MOB-PLSH-038: a file name wraps instead of being cut', () => {
+    renderSheet()
+    fireEvent.click(screen.getByText('2 files'))
+    expect(screen.getByText('ticket.pdf')).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+    expect(screen.getByText('ticket.pdf')).not.toHaveClass('truncate')
+  })
+
   it('FE-MOB-PLSH-017: uploads every picked file against the place and expands the list', async () => {
     const planner = makePlanner({ files: [] })
     renderSheet(planner)
@@ -610,7 +631,7 @@ describe('MPlaceSheet', () => {
   })
 
   it('shows the selected visit near the top and keeps notes from other visits below', () => {
-    const first = { ...dayAssignment(10, 2), notes: 'An earlier visit' }
+    const first = { ...dayAssignment(10, 2), notes: 'An **earlier** visit' }
     const selected = dayAssignment(11, 2)
     renderSheet(makePlanner({
       selectedAssignmentId: selected.id,
@@ -627,6 +648,7 @@ describe('MPlaceSheet', () => {
     expect(screen.getAllByText('side entrance')).toHaveLength(1)
     expect(visit.queryByText('Bring the printed ticket')).not.toBeInTheDocument()
     expect(screen.getByText('Bring the printed ticket')).toBeInTheDocument()
+    expect(screen.getByText('earlier').tagName).toBe('STRONG')
   })
 
   it('FE-MOB-PLSH-031: a booking on another assignment is not shown here', () => {

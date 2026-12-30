@@ -257,6 +257,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': '由 Maurice 和不断壮大的开源社区打造。',
   'settings.username': '用户名',
   'settings.email': '邮箱',
+  'settings.emailPasswordHint': '更改账户邮箱地址需要输入密码。',
   'settings.role': '角色',
   'settings.roleAdmin': '管理员',
   'settings.oidcLinked': '已关联',
@@ -592,6 +593,8 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': '资源',
   'settings.pluginActivity.columns.when': '时间',
   'settings.pluginActivity.columns.status': '结果',
+  'settings.legColors': '每段路线一种颜色',
+  'settings.legColorsHint': '在当天的地图上，每段车程和步行都有自己的颜色，日程中的标签也使用相同的颜色。',
   'settings.alwaysShowRoutes': '始终显示预订路线',
   'settings.alwaysShowRoutesHint': '自动在地图上显示每个航班、火车和其他预订的路线,无需逐个手动开启。',
   // Public API keys (Settings -> Integrations)

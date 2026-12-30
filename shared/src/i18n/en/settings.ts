@@ -334,6 +334,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'by Maurice and a growing open-source community.',
   'settings.username': 'Username',
   'settings.email': 'Email',
+  'settings.emailPasswordHint': 'Enter your password to move the account to another address.',
   'settings.role': 'Role',
   'settings.roleAdmin': 'Administrator',
   'settings.oidcLinked': 'Linked with',
@@ -637,6 +638,9 @@ const settings: TranslationStrings = {
   'settings.offline.banner.failed.one': 'Failed to sync: {count}',
   'settings.offline.banner.conflicts': 'Conflicts: {count}',
   'settings.offline.banner.conflicts.one': 'Conflicts: {count}',
+  'settings.legColors': 'A colour for each leg',
+  'settings.legColorsHint':
+    "On the day's map every drive and walk gets a colour of its own, and its pill in the day plan wears the same one.",
   'settings.alwaysShowRoutes': 'Always show booking routes',
   'settings.alwaysShowRoutesHint':
     'Automatically draw the route for every flight, train and other booking on the map, no need to switch it on per item.',

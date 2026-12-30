@@ -1,0 +1,101 @@
+/* Fixed colours, as all of the map's paint: the marks sit on tiles, not on a themed surface. */
+.trek-tour-mark {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.trek-tour-mark__dot {
+  position: absolute;
+  inset: -12px;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  margin: auto;
+  border: 2.5px solid var(--tour-mark);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+}
+.trek-tour-mark--turn .trek-tour-mark__dot {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff;
+  background: var(--tour-mark);
+  color: #fff;
+}
+.trek-tour-mark__name {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 10px;
+  max-width: 150px;
+  overflow: hidden;
+  color: #1f2937;
+  font: 600 0.6875rem/1.2 var(--font-system);
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 4px #fff;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.trek-tour-mark--turn .trek-tour-mark__name {
+  inset-inline-start: 16px;
+}
+
+/* One line: the two stops as their pins are numbered, then the figures. */
+.trek-leg-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  font: 500 0.75rem/1.3 var(--font-system);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trek-leg-label__way,
+.trek-leg-label__figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trek-leg-label__way + .trek-leg-label__figures {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.trek-leg-label__end {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--leg);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.trek-leg-label__arrow,
+.trek-leg-label__mode {
+  display: grid;
+  color: var(--leg);
+}
+.trek-leg-label__time {
+  font-weight: 700;
+}
+.trek-leg-label__distance {
+  opacity: 0.65;
+}
+/* The GL popup is white in every theme until transparency is off; Leaflet's tooltip brings its own colour. */
+.trek-map-popup .trek-leg-label {
+  color: #111827;
+}
+html[data-no-transparency] .trek-map-popup .trek-leg-label {
+  color: var(--text-primary);
+}

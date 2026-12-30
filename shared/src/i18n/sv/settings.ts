@@ -330,6 +330,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'av Maurice och en växande open source-gemenskap.',
   'settings.username': 'Användarnamn',
   'settings.email': 'E-post',
+  'settings.emailPasswordHint': 'Ange ditt lösenord för att byta kontots adress.',
   'settings.role': 'Roll',
   'settings.roleAdmin': 'Administratör',
   'settings.oidcLinked': 'Länkad med',
@@ -643,6 +644,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Resurs',
   'settings.pluginActivity.columns.when': 'När',
   'settings.pluginActivity.columns.status': 'Resultat',
+  'settings.legColors': 'En färg för varje sträcka',
+  'settings.legColorsHint':
+    'På dagens karta får varje bilresa och promenad en egen färg, och etiketten i dagsplanen har samma färg.',
   'settings.alwaysShowRoutes': 'Visa alltid bokningsrutter',
   'settings.alwaysShowRoutesHint':
     'Visar automatiskt rutten för varje flyg, tåg och annan bokning på kartan, utan att du behöver aktivera det för varje bokning för sig.',

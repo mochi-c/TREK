@@ -271,6 +271,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Mauricem a rostoucí open-source komunitou.',
   'settings.username': 'Uživatelské jméno',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'Pro změnu adresy účtu zadejte své heslo.',
   'settings.role': 'Role', // same-as-en
   'settings.roleAdmin': 'Administrátor',
   'settings.oidcLinked': 'Propojeno přes',
@@ -643,6 +644,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Zdroj',
   'settings.pluginActivity.columns.when': 'Kdy',
   'settings.pluginActivity.columns.status': 'Výsledek',
+  'settings.legColors': 'Vlastní barva pro každý úsek',
+  'settings.legColorsHint':
+    'Na mapě dne má každá jízda i pěší úsek vlastní barvu a stejnou barvu nese i jeho štítek v plánu dne.',
   'settings.alwaysShowRoutes': 'Vždy zobrazovat trasy rezervací',
   'settings.alwaysShowRoutesHint':
     'Automaticky zobrazí na mapě trasu každého letu, vlaku a jiné rezervace, aniž byste ji museli zapínat jednotlivě.',

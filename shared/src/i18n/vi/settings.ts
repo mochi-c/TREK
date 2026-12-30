@@ -330,6 +330,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'của Maurice và cộng đồng nguồn mở đang phát triển.',
   'settings.username': 'Tên người dùng',
   'settings.email': 'Email', // same-as-en
+  'settings.emailPasswordHint': 'Nhập mật khẩu của bạn để đổi địa chỉ của tài khoản.',
   'settings.role': 'Vai trò',
   'settings.roleAdmin': 'Quản trị viên',
   'settings.oidcLinked': 'Liên kết với',
@@ -641,6 +642,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Tài nguyên',
   'settings.pluginActivity.columns.when': 'Thời điểm',
   'settings.pluginActivity.columns.status': 'Kết quả',
+  'settings.legColors': 'Mỗi chặng một màu',
+  'settings.legColorsHint':
+    'Trên bản đồ của ngày, mỗi chặng lái xe hay đi bộ có màu riêng, và nhãn của chặng trong kế hoạch ngày cũng mang màu đó.',
   'settings.alwaysShowRoutes': 'Luôn hiển thị tuyến đường đặt chỗ',
   'settings.alwaysShowRoutesHint':
     'Tự động hiển thị trên bản đồ tuyến đường của mỗi chuyến bay, tàu hỏa và đặt chỗ khác, không cần bật riêng từng mục.',

@@ -50,7 +50,7 @@ const updateRouteForDay = vi.fn(async (_dayId: number | null) => {})
 vi.mock('../../hooks/useRouteCalculation', () => ({
   useRouteCalculation: () => ({
     route: null,
-    routeSegments: [],
+    routeSegments: [], routeLegs: [],
     routeVias: [],
     routeInfo: null,
     setRoute: vi.fn(),
@@ -516,7 +516,7 @@ describe('useTripPlanner road trip: saving a hit', () => {
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({
       name: 'Rasthof Dammer Berge', stop_type: 'fuel', duration_minutes: 15, osm_id: 'node/1',
     }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1, { onRoute: true })
     // Awaited before the re-route: a correction landing after it would draw the wrong
     // road first and the right one a moment later.
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, expect.anything())
@@ -657,7 +657,7 @@ describe('useTripPlanner road trip: saving a hit', () => {
     act(() => { result.current.stopDraftToForm({ stopType: 'fuel', dwellMinutes: 5 }) })
     await act(async () => { await result.current.handleSavePlace({ name: 'Rasthof' }) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 2, { onRoute: true })
     expect(updateRouteForDay).toHaveBeenCalledWith(5)
   })
 
@@ -1746,7 +1746,7 @@ describe('useTripPlanner road trip: a stop added by hand', () => {
 
     // The transport field never reaches the write.
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.not.objectContaining({ _serviceStop: expect.anything() }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1, { onRoute: true })
     expect(updateRouteForDay).toHaveBeenCalledWith(5)
   })
 
@@ -1779,7 +1779,7 @@ describe('useTripPlanner road trip: a stop added by hand', () => {
 
     // Not (42, 6, 900, 1): the stop the leg ends at is the second day's first, stored
     // at index 0 there.
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, 0, { onRoute: true })
   })
 
   it('FE-TP-ROAD-084: a stop dropped into a routed day re-anchors its vias before it re-routes', async () => {
@@ -1807,7 +1807,7 @@ describe('useTripPlanner road trip: a stop added by hand', () => {
     // `after_order_index` is a POSITION in the day's stop list. Left alone, the via keeps
     // index 1 and is redrawn onto the leg the new stop just took: the road then runs
     // forward, doubles back and runs out again.
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1, { onRoute: true })
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 11, after_order_index: 2 }], remove: [] })
     // Awaited before the re-route: a correction landing after it would draw the wrong
     // road first and the right one a moment later.
@@ -2613,7 +2613,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
     // row the day plan shows.
     await act(async () => { await result.current.handleAssignToDay(300, 5, 2) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2, { onRoute: false })
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 1, after_order_index: 2 }], remove: [] })
   })
 
@@ -2626,8 +2626,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
     })
     rt.corridor.day = { dayId: 5, dayNumber: 1 }
     rt.routes.days = [{
-      dayId: 5,
-      dayNumber: 1,
+      dayId: 5, dayNumber: 1,
       stops: [{ lat: 54, lng: 11 }, { lat: 55, lng: 12 }],
       geometry: [[54, 11], [55, 12]],
     }]
@@ -2637,6 +2636,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
 
     await act(async () => { await result.current.handleAssignToDay(300, 5, 2) })
 
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2, { onRoute: true })
     // Row 2 is stop 1: the via on the only leg is now behind the new stop.
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 1, after_order_index: 1 }], remove: [] })
   })
@@ -2827,7 +2827,7 @@ describe('useTripPlanner road trip: a hit handed to the full form', () => {
     act(() => { result.current.stopDraftToForm({ stopType: 'fuel', dwellMinutes: 10 }) })
     await act(async () => { await result.current.handleSavePlace({ name: 'Rasthof', lat: 53.2, lng: 10.7 }) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 900, 1, { onRoute: true })
     // Left alone the via keeps index 1 and is redrawn onto the leg the new stop took.
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 11, after_order_index: 2 }], remove: [] })
     const assigned = actions.assignPlaceToDay.mock.invocationCallOrder[0] ?? 0
@@ -2849,7 +2849,7 @@ describe('useTripPlanner road trip: a hit handed to the full form', () => {
     act(() => { result.current.setPlaceFormDayId(6); result.current.setShowPlaceForm(true) })
     await act(async () => { await result.current.handleSavePlace({ name: 'Museum' }) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, null)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 6, 900, null, { onRoute: true })
   })
 })
 

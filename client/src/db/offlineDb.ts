@@ -14,6 +14,7 @@ import type {
   GuidesState,
 } from '@trek/shared';
 import Dexie, { type Table } from 'dexie';
+import type { CustomChange, CustomSnapshot } from './customTripCache';
 import type {
   Accommodation,
   BudgetItem,
@@ -29,6 +30,9 @@ import type {
   TripFile,
   TripMember,
 } from '../types';
+import { layWaitingTripEdits, layWaitingWrites, MUTATION_SCHEMA_VERSION, waitingOf } from './waitingWrites';
+
+export { MUTATION_SCHEMA_VERSION };
 
 /** TripMember enriched with tripId so we can index by trip. */
 export interface CachedTripMember extends TripMember {
@@ -137,19 +141,6 @@ interface CachedRoute {
 // to the user for a keep-mine / keep-theirs decision rather than dropped.
 export type MutationStatus = 'pending' | 'syncing' | 'failed' | 'conflict';
 
-/**
- * The format of a queued write as this build writes and replays it. A queued
- * row outlives the bundle that wrote it: it can be replayed by the next build
- * after a deploy, or by an older one when a tab still runs the previous bundle
- * or the install is rolled back. Bump this when a row's fields or the way the
- * replay reads them change so that an older build would send it wrongly. A
- * build replays rows stamped with its own format or an older one, and leaves a
- * row stamped with a newer one in the queue untouched for a build that knows
- * it (see mutationQueue's flush). Rows queued before the stamp existed carry
- * none and read as format 1.
- */
-export const MUTATION_SCHEMA_VERSION = 1;
-
 export interface QueuedMutation {
   /** UUID — also used as X-Idempotency-Key sent to the server */
   id: string;
@@ -208,6 +199,11 @@ export interface QueuedMutation {
   schemaVersion?: number;
   /** The UI build that queued the row. For diagnosis only, never compared. */
   buildVersion?: string;
+  /** Homelab domains use deltas over the last server snapshot, never over an older optimistic snapshot. */
+  custom?: CustomChange;
+  customIds?: Record<string, number>;
+  /** Upload bytes live with the write, outside the evictable read cache. */
+  attachments?: { field: string; name: string; data: ArrayBuffer; mime: string; photoId: string }[];
 }
 
 /**
@@ -277,7 +273,15 @@ interface CachedAccountSettings {
 
 export interface SyncMeta {
   tripId: number;
+  /** Custom tabs and their private photos were downloaded by this build. */
+  customCompletedAt?: number;
   lastSyncedAt: number | null;
+  /**
+   * When that sync had also stored the trip's optional parts (addon list, driving
+   * settings, tags, tours). Missing while they are not all here, and on a row
+   * from before this was kept.
+   */
+  completedAt?: number;
   status: 'idle' | 'syncing' | 'error';
   /** Bounding box [minLng, minLat, maxLng, maxLat] of pre-downloaded map tiles */
   tilesBbox: [number, number, number, number] | null;
@@ -291,6 +295,11 @@ export interface SyncMeta {
    * Optional so a row written before this landed still reads.
    */
   areaPlacesKey?: string;
+  /** The basemap options `tilesBbox` was completely downloaded with, and when that run ended. */
+  tilesKey?: string;
+  tilesStoredAt?: number;
+  /** Width and height of the window that run widened the area to. */
+  tilesScreen?: [number, number];
 }
 
 export interface BlobCacheEntry {
@@ -302,6 +311,8 @@ export interface BlobCacheEntry {
    */
   tripId: number;
   blob: Blob;
+  /** Private custom photos also keep raw bytes for WebViews whose Blob round-trip loses its type. */
+  data?: ArrayBuffer;
   /** Byte size captured at insert time — Blob.size is not reliably preserved
    *  across IndexedDB round-trips, so the LRU budget reads this instead. */
   bytes: number;
@@ -387,8 +398,8 @@ export class TrekOfflineDb extends Dexie {
   places!: Table<Place, number>;
   packingItems!: Table<PackingItem, number>;
   todoItems!: Table<TodoItem, number>;
-  shoppingStates!: Table<{ tripId: number; state: ShoppingState }, number>;
-  guidesStates!: Table<{ tripId: number; state: GuidesState }, number>;
+  shoppingStates!: Table<CustomSnapshot<ShoppingState>, number>;
+  guidesStates!: Table<CustomSnapshot<GuidesState>, number>;
   budgetItems!: Table<BudgetItem, number>;
   reservations!: Table<Reservation, number>;
   tripFiles!: Table<TripFile, number>;
@@ -547,6 +558,11 @@ export class TrekOfflineDb extends Dexie {
 // import it directly, while every access forwards to the current connection.
 let _db = new TrekOfflineDb(initialDbName());
 
+/** Capture the account connection before asynchronous work; the public proxy may change. */
+export function currentOfflineDb(): TrekOfflineDb {
+  return _db;
+}
+
 export const offlineDb = new Proxy({} as TrekOfflineDb, {
   get(_target, prop) {
     const value = (_db as unknown as Record<string | symbol, unknown>)[prop];
@@ -609,8 +625,24 @@ export async function deleteCurrentUserDb(): Promise<void> {
 
 // ── Bulk upsert helpers ────────────────────────────────────────────────────────
 
+/** The trip's queued writes that a coming flush will send, oldest first. */
+export async function waitingWrites(tripId: number): Promise<QueuedMutation[]> {
+  return waitingOf(await offlineDb.mutationQueue.where('tripId').equals(tripId).sortBy('createdAt'));
+}
+
+/** The server's trip as this device should show it: with the edits still waiting in the queue. */
+export async function withWaitingTripEdits(trip: Trip): Promise<Trip> {
+  return layWaitingTripEdits(trip, await waitingWrites(trip.id));
+}
+
 export async function upsertTrip(trip: Trip): Promise<void> {
   await offlineDb.trips.put(trip);
+  try {
+    const own = await withWaitingTripEdits(trip);
+    if (own !== trip) await offlineDb.trips.put(own);
+  } catch {
+    // The trip itself is stored; its waiting edits show again once they are sent.
+  }
 }
 
 export async function upsertDays(days: Day[]): Promise<void> {
@@ -649,11 +681,26 @@ type TripScopedTable =
   'days' | 'places' | 'packingItems' | 'todoItems' | 'budgetItems' | 'reservations' | 'tripFiles' | 'accommodations';
 
 /**
+ * The server's list of a trip's `table` as this device should show it: with its
+ * own changes that still wait in the queue, which the server does not have yet.
+ */
+export async function withWaitingWrites<T extends { id: number }>(
+  table: TripScopedTable,
+  tripId: number,
+  rows: T[]
+): Promise<T[]> {
+  const waiting = await waitingWrites(tripId);
+  if (waiting.length === 0) return rows;
+  const stored = offlineDb[table] as unknown as Table<T, number>;
+  return layWaitingWrites(table, rows, await stored.where('trip_id').equals(tripId).toArray(), waiting);
+}
+
+/**
  * Make one trip's rows in `table` match the server's list: put every row it
  * sent and drop the ones it no longer has, so a place a collaborator deleted
  * while this device was offline does not come back on the next offline read.
  * Rows with a negative (temporary) id were created offline and have not
- * synced yet; they stay.
+ * synced yet; they stay, and so does what a waiting write changed.
  */
 export async function replaceTripRows<T extends { id: number }>(
   table: TripScopedTable,
@@ -661,14 +708,15 @@ export async function replaceTripRows<T extends { id: number }>(
   rows: T[]
 ): Promise<void> {
   const target = offlineDb[table] as unknown as Table<T, number>;
-  const keep = new Set(rows.map((r) => r.id));
-  await offlineDb.transaction('rw', target, async () => {
+  await offlineDb.transaction('rw', target, offlineDb.mutationQueue, async () => {
+    const kept = await withWaitingWrites(table, tripId, rows);
+    const keep = new Set(kept.map((r) => r.id));
     await target
       .where('trip_id')
       .equals(tripId)
       .filter((row) => row.id > 0 && !keep.has(row.id))
       .delete();
-    await target.bulkPut(rows);
+    await target.bulkPut(kept);
   });
 }
 
@@ -683,11 +731,20 @@ function keptActivities(previous: CachedTour | undefined, tour: TourListItem): P
  * {@link replaceTripRows} for the Tours facet, which is keyed on `place_id`.
  * A tour's cached control points survive the refresh only while its route
  * reads the same: the list carries no waypoints, and a route edited elsewhere
- * must not open offline with the old ones.
+ * must not open offline with the old ones. A tour changed or deleted here stays
+ * that way while the write waits. Answers the list as this device should show
+ * it: the tours whose create still waits, newest first, then the server's.
  */
-export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<void> {
+export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<CachedTour[]> {
   const toursTable = offlineDb.tours;
-  await offlineDb.transaction('rw', toursTable, async () => {
+  return offlineDb.transaction('rw', toursTable, offlineDb.mutationQueue, async () => {
+    const waiting = await waitingWrites(tripId);
+    const written = waiting.filter((m) => m.resource === 'tours');
+    const edited = new Set(written.map((m) => m.entityId));
+    const created = new Set(written.map((m) => m.tempId));
+    const deleted = new Set(
+      waiting.filter((m) => m.resource === 'places' && m.method === 'DELETE').map((m) => m.entityId)
+    );
     const cached = new Map((await toursTable.where('trip_id').equals(tripId).toArray()).map((t) => [t.place_id, t]));
     const keep = new Set(tours.map((t) => t.place_id));
     await toursTable
@@ -695,8 +752,11 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
       .equals(tripId)
       .filter((t) => t.place_id > 0 && !keep.has(t.place_id))
       .delete();
-    await toursTable.bulkPut(
-      tours.map((tour) => {
+    const current = tours.filter(
+      (t) => !deleted.has(t.place_id) && !(edited.has(t.place_id) && cached.has(t.place_id))
+    );
+    const fresh = new Map(
+      current.map((tour): [number, CachedTour] => {
         const previous = cached.get(tour.place_id);
         const sameRoute =
           previous !== undefined &&
@@ -704,7 +764,7 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
           previous.elevation_gain === tour.elevation_gain &&
           previous.elevation_loss === tour.elevation_loss &&
           previous.has_waypoints === tour.has_waypoints;
-        return {
+        const row = {
           ...tour,
           trip_id: tripId,
           ...(sameRoute && previous.waypoints ? { waypoints: previous.waypoints } : {}),
@@ -714,8 +774,18 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
           // The list carries no packing link (P2D-XD-01); the one last read stays.
           ...(previous?.packing_link !== undefined ? { packing_link: previous.packing_link } : {}),
         };
+        return [tour.place_id, row];
       })
     );
+    await toursTable.bulkPut([...fresh.values()]);
+    return [
+      ...[...cached.values()]
+        .filter((t) => created.has(t.place_id) && !deleted.has(t.place_id))
+        .sort((a, b) => a.place_id - b.place_id),
+      ...tours
+        .filter((t) => !deleted.has(t.place_id))
+        .flatMap((t) => fresh.get(t.place_id) ?? cached.get(t.place_id) ?? []),
+    ];
   });
 }
 
@@ -809,7 +879,7 @@ export async function deleteImportFiles(jobId: string): Promise<void> {
 /**
  * Upper bounds for the offline file-blob cache. Kept conservative so trip
  * documents never starve the map-tile cache (sized at MAX_TILES in
- * tilePrefetcher.ts) for the origin's storage quota.
+ * sync/tileBudget.ts) for the origin's storage quota.
  */
 export const BLOB_CACHE_MAX_ENTRIES = 200;
 export const BLOB_CACHE_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
@@ -878,12 +948,16 @@ export async function clearTripData(tripId: number): Promise<void> {
       db.tourDrafts,
       db.tripTags,
       db.tripAddons,
+      db.shoppingStates,
+      db.guidesStates,
     ],
     async () => {
       await db.roadtripPreferences.delete(tripId);
       await db.tourDrafts.delete(tripId);
       await db.tripTags.delete(tripId);
       await db.tripAddons.delete(tripId);
+      await db.shoppingStates.delete(tripId);
+      await db.guidesStates.delete(tripId);
       await db.budgetSettlements.delete(tripId);
       await db.days.where('trip_id').equals(tripId).delete();
       await db.places.where('trip_id').equals(tripId).delete();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GuidePhoto } from '@trek/shared';
-import apiClient from '../../api/client';
+import { readPrivateTripPhoto } from '../../repo/privateTripPhotoRepo';
 import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from '../../i18n';
 import PhotoLightbox from '../Journey/PhotoLightbox';
@@ -17,10 +17,10 @@ export function GuidePhotoImage({ tripId, guideId, photo, alt, className, zoom =
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
-    void apiClient.get(`/trips/${tripId}/guides/${guideId}/photos/${photo.id}`, { responseType: 'blob', signal: controller.signal })
-      .then(response => {
+    void readPrivateTripPhoto(tripId, 'guides', guideId, photo.id, controller.signal)
+      .then(blob => {
         if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(response.data);
+        objectUrl = URL.createObjectURL(blob);
         setImage({ key, url: objectUrl });
       }).catch(() => { if (!controller.signal.aborted) setImage({ key, failed: true }); });
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };

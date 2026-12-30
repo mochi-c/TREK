@@ -134,16 +134,21 @@ describe('optional fields fall back rather than reaching the service as undefine
 
   it('FALLBACK-003 a file link with no targets stores three nulls', async () => {
     const { guards } = guardsFor();
-    const createFileLink = vi.fn(() => []);
-    const files = { getFileById: vi.fn(() => ({})), findForeignLinkTarget: vi.fn(() => null), createFileLink } as never;
+    const linkFile = vi.fn(async () => []);
+    const users = { getRole: vi.fn(async () => 'user') } as never;
+    const files = { getFileById: vi.fn(() => ({})), findForeignLinkTarget: vi.fn(() => null), linkFile } as never;
     const host = new PluginRpcHost(
       'p',
       ALL,
       makeDeps(),
-      createTestPluginRegistry([new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn)]),
+      createTestPluginRegistry([new FilesRpc(files, realtime(), users, guards, {} as never, documentsOn, {} as never)]),
     );
     await host.dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: {} }), 42);
-    expect(createFileLink).toHaveBeenCalledWith(2, { reservation_id: null, assignment_id: null, place_id: null });
+    expect(linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: null, assignment_id: null, place_id: null },
+      expect.objectContaining({ userId: 42 }),
+    );
   });
 
   it('FALLBACK-004 a file update tells an omitted link from one cleared with null', async () => {
@@ -154,7 +159,9 @@ describe('optional fields fall back rather than reaching the service as undefine
       'p',
       ALL,
       makeDeps(),
-      createTestPluginRegistry([new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn)]),
+      createTestPluginRegistry([
+        new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn, {} as never),
+      ]),
     );
     await host.dispatch(
       req('files.update', { tripId: 1, fileId: 2, input: { reservation_id: null, place_id: 7 } }),
@@ -281,6 +288,7 @@ describe('service errors are translated into the RPC taxonomy', () => {
       {} as never,
       {} as never,
       em,
+      {} as never,
       {} as never,
     );
     return new PluginRpcHost('p', ALL, makeDeps(), createTestPluginRegistry([rpc]));
@@ -417,7 +425,19 @@ describe('every schema-validated method rejects a payload its schema refuses', (
       new PlacesRpc(anything, anything, realtime(), guards, anything),
       new DaysRpc(anything, realtime(), guards, anything),
       new PackingRpc(anything, realtime(), guards),
-      new TripsRpc(anything, anything, anything, anything, realtime(), guards, anything, anything, em, anything),
+      new TripsRpc(
+        anything,
+        anything,
+        anything,
+        anything,
+        realtime(),
+        guards,
+        anything,
+        anything,
+        em,
+        anything,
+        anything,
+      ),
       new AccommodationsRpc(anything, realtime(), guards),
       new ReservationsRpc(anything, realtime(), guards),
     ]);

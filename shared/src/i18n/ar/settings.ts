@@ -283,6 +283,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'بواسطة موريس ومجتمع مفتوح المصدر متنامٍ.',
   'settings.username': 'اسم المستخدم',
   'settings.email': 'البريد الإلكتروني',
+  'settings.emailPasswordHint': 'أدخل كلمة المرور لتغيير عنوان الحساب.',
   'settings.role': 'الدور',
   'settings.roleAdmin': 'مسؤول',
   'settings.oidcLinked': 'مرتبط مع',
@@ -652,6 +653,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'المورد',
   'settings.pluginActivity.columns.when': 'الوقت',
   'settings.pluginActivity.columns.status': 'النتيجة',
+  'settings.legColors': 'لون لكل مقطع',
+  'settings.legColorsHint':
+    'على خريطة اليوم تحصل كل رحلة بالسيارة أو سيرًا على لون خاص بها، وتحمل شارتها في خطة اليوم اللون نفسه.',
   'settings.alwaysShowRoutes': 'إظهار مسارات الحجوزات دائمًا',
   'settings.alwaysShowRoutesHint':
     'يعرض تلقائيًا مسار كل رحلة طيران وقطار وحجز آخر على الخريطة، دون الحاجة إلى تفعيله لكل عنصر على حدة.',

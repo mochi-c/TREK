@@ -306,6 +306,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': '由 Maurice 及不斷成長的開源社群製作。',
   'settings.username': '使用者名稱',
   'settings.email': '郵箱',
+  'settings.emailPasswordHint': '變更帳戶的電子郵件地址需要輸入密碼。',
   'settings.role': '角色',
   'settings.roleAdmin': '管理員',
   'settings.oidcLinked': '已關聯',
@@ -594,6 +595,8 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': '資源',
   'settings.pluginActivity.columns.when': '時間',
   'settings.pluginActivity.columns.status': '結果',
+  'settings.legColors': '每段路線一種顏色',
+  'settings.legColorsHint': '在當天的地圖上，每段車程和步行都有自己的顏色，行程中的標籤也使用相同的顏色。',
   'settings.alwaysShowRoutes': '一律顯示訂票路線',
   'settings.alwaysShowRoutesHint': '自動在地圖上顯示每個航班、火車及其他預訂的路線,不需要逐一手動開啟。',
   // Public API keys (Settings -> Integrations)

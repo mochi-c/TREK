@@ -322,6 +322,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'oleh Maurice dan komunitas open-source yang terus berkembang.',
   'settings.username': 'Nama pengguna',
   'settings.email': 'Email', // same-as-en
+  'settings.emailPasswordHint': 'Masukkan kata sandi Anda untuk mengganti alamat akun.',
   'settings.role': 'Peran',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Terhubung dengan',
@@ -640,6 +641,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Sumber daya',
   'settings.pluginActivity.columns.when': 'Waktu',
   'settings.pluginActivity.columns.status': 'Hasil',
+  'settings.legColors': 'Satu warna untuk tiap ruas',
+  'settings.legColorsHint':
+    'Di peta harian, setiap perjalanan mobil dan jalan kaki mendapat warna sendiri, dan labelnya di rencana hari memakai warna yang sama.',
   'settings.alwaysShowRoutes': 'Selalu tampilkan rute pemesanan',
   'settings.alwaysShowRoutesHint':
     'Menampilkan rute setiap penerbangan, kereta, dan pemesanan lainnya di peta secara otomatis, tanpa perlu mengaktifkannya satu per satu.',

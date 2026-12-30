@@ -327,6 +327,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'על ידי Maurice וקהילת קוד פתוח הולכת וגדלה.',
   'settings.username': 'שם משתמש',
   'settings.email': 'אימייל',
+  'settings.emailPasswordHint': 'הזינו את הסיסמה כדי לשנות את כתובת החשבון.',
   'settings.role': 'תפקיד',
   'settings.roleAdmin': 'מנהל מערכת',
   'settings.oidcLinked': 'מקושר עם',
@@ -619,6 +620,8 @@ const settings: TranslationStrings = {
   'settings.offline.banner.conflicts': 'התנגשויות: {count}',
   'settings.offline.banner.conflicts.one': 'התנגשויות: {count}',
   'settings.offline.banner.conflicts.two': 'התנגשויות: {count}',
+  'settings.legColors': 'צבע לכל קטע',
+  'settings.legColorsHint': 'במפת היום כל נסיעה וכל הליכה מקבלות צבע משלהן, והתווית שלהן בתוכנית היום באותו הצבע.',
   'settings.alwaysShowRoutes': 'הצגת מסלולי הזמנות תמיד',
   'settings.alwaysShowRoutesHint':
     'ציור אוטומטי של המסלול לכל טיסה, רכבת והזמנה אחרת על המפה, בלי צורך להפעיל לכל פריט.',

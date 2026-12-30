@@ -3,6 +3,7 @@ import { bookPageSetupSchema } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 
 import { SpreadView } from '../../../src/components/Studio/SpreadView';
+import { cssNorm } from '../../helpers/css';
 import { render } from '../../helpers/render';
 
 /**
@@ -55,7 +56,7 @@ const draw = (elements: BookElement[], print = false) =>
 
 /** The photo's own box: the sheet's first child. */
 const outer = (container: HTMLElement) => container.firstElementChild?.firstElementChild as HTMLElement;
-const styleOf = (el: Element | null | undefined) => el?.getAttribute('style') ?? '';
+const styleOf = (el: Element | null | undefined) => cssNorm(el?.getAttribute('style') ?? '');
 
 describe('the photo look on the page', () => {
   it('FE-STUDIO-PHOTO-001: draws a plain photo exactly as before, with no look layers', () => {
@@ -116,7 +117,7 @@ describe('the photo look on the page', () => {
       photo({ frameStyle: 'polaroid', mask: 'heart', shadow: { dx: 2, dy: 2, color: '#000000', alpha: 1 } }),
     ]);
     const css = styleOf(outer(container));
-    expect(css).toContain('2mm 2mm 0 0mm');
+    expect(css).toContain(cssNorm('2mm 2mm 0 0mm'));
     expect(css).toContain('1.2mm 3mm');
   });
 
@@ -127,6 +128,18 @@ describe('the photo look on the page', () => {
     expect(img.style.transform).toBe('translate(-25%, -25%)');
     expect(img.parentElement?.style.transform).toBe('scaleX(-1)');
   });
+
+  it.each([false, true])(
+    'FE-STUDIO-PHOTO-011: a zoomed picture is not capped at the width of its frame (#3535), print view: %s',
+    (print) => {
+      const { container } = draw([photo({ zoom: 2, focalX: 1 })], print);
+      const img = container.querySelector('img') as HTMLImageElement;
+      expect(img.style.width).toBe('200%');
+      // The app's base styles cap every img at 100% of its box; without this the picture is
+      // no wider than the frame and the shift for the focal point leaves a bar beside it.
+      expect(img.style.maxWidth).toBe('none');
+    }
+  );
 
   it('FE-STUDIO-PHOTO-008: filters the picture with the adjustments and an SVG filter for warmth and duotone', () => {
     const { container } = draw([

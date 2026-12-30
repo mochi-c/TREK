@@ -1,10 +1,9 @@
 import { useCallback, useEffect } from 'react';
 import { create } from 'zustand';
 import type { ShoppingItem, ShoppingItemPatch, ShoppingItemWrite, ShoppingListWrite, ShoppingState, ShoppingExpenseWrite } from '@trek/shared';
-import apiClient from '../../api/client';
-import { addListener, removeListener } from '../../api/websocket';
-import { offlineDb } from '../../db/offlineDb';
-import { onlineThenCache } from '../../repo/withOfflineFallback';
+import { shoppingRepo } from '../../repo/shoppingRepo';
+import { subscribeCustomTrip } from '../../sync/customTripEvents';
+import { onNetworkModeChange } from '../../sync/networkMode';
 import { useAuthStore } from '../../store/authStore';
 import { useTripStore } from '../../store/tripStore';
 import { useCanDo } from '../../store/permissionsStore';
@@ -70,25 +69,12 @@ export function useShopping(tripId: number, active = true) {
       if (invalidate) invalidated.add(key);
       return pending;
     }
-    const cache = offlineDb.shoppingStates;
-    useShoppingStore.setState(s => ({ loading: { ...s.loading, [key]: true } }));
+    useShoppingStore.setState(s => ({ loading: { ...s.loading, [key]: s.states[key] === undefined } }));
     const read = (async () => {
       do {
         invalidated.delete(key);
-        const data = await onlineThenCache(
-          async () => {
-            const data = (await apiClient.get<ShoppingState>(pathFor(tripId))).data;
-            // The server write/read has succeeded even when a local cache is unavailable.
-            if (useAuthStore.getState().user?.id === userId) {
-              void cache.put({ tripId, state: data }).catch(() => {
-                // Optional offline caching must not turn a successful server read/write into a failure.
-                return undefined;
-              });
-            }
-            return data;
-          },
-          async () => (await cache.get(tripId))?.state ?? EMPTY,
-        );
+        const data = await shoppingRepo.read(tripId);
+        if (useAuthStore.getState().user?.id !== userId) return;
         useShoppingStore.setState(s => ({ states: { ...s.states, [key]: data }, errors: { ...s.errors, [key]: undefined } }));
         // Coalesce notifications, but never let an older snapshot swallow a change.
       } while (invalidated.has(key) && useAuthStore.getState().user?.id === userId);
@@ -105,20 +91,18 @@ export function useShopping(tripId: number, active = true) {
   }, [active, enabled, userId, tripId, key]);
   useEffect(() => {
     void refresh();
-    const listener = (event: Record<string, unknown>) => {
-      if (Number(event.tripId) === tripId && TARGET_EVENTS.has(String(event.type))) void refresh(true);
-    };
     const resume = () => { if (document.visibilityState === 'visible') void refresh(true); };
-    addListener(listener);
-    window.addEventListener('online', resume);
+    const unsubscribe = subscribeCustomTrip(tripId, TARGET_EVENTS, () => { void refresh(true); });
+    const unsubscribeNetwork = onNetworkModeChange(resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
-      removeListener(listener);
-      window.removeEventListener('online', resume);
+      unsubscribe();
+      unsubscribeNetwork();
       document.removeEventListener('visibilitychange', resume);
     };
   }, [refresh, tripId]);
   const mutate = async <T,>(operation: () => Promise<T>) => {
+    if (useAuthStore.getState().user?.id !== userId) throw new Error('Account changed; reopen this shopping list');
     const result = await operation();
     // A read started before the write cannot be the write's final refresh.
     await inflight.get(key);
@@ -132,31 +116,25 @@ export function useShopping(tripId: number, active = true) {
     defaultBuyerIds: state.buyers.some(buyer => buyer.current && buyer.id === userId) ? [userId!] : [],
     enabled, canEdit, loading, error, refresh,
     saveList: (id: number | null, data: ShoppingListWrite) => mutate(async () =>
-      (id === null ? await apiClient.post(`${pathFor(tripId)}/lists`, data) : await apiClient.put(`${pathFor(tripId)}/lists/${id}`, data)).data.list),
+      shoppingRepo.saveList(tripId, id, data)),
     saveItem: (listId: number, id: number | null, data: ShoppingItemWrite | ShoppingItemPatch) => mutate(async () =>
-      (id === null ? await apiClient.post<{ item: ShoppingItem }>(`${pathFor(tripId)}/lists/${listId}/items`, data)
-        : await apiClient.put<{ item: ShoppingItem }>(`${pathFor(tripId)}/items/${id}`, data)).data.item),
-    removeItem: (id: number) => mutate(() => apiClient.delete(`${pathFor(tripId)}/items/${id}`)),
-    removeList: (id: number) => mutate(() => apiClient.delete(`${pathFor(tripId)}/lists/${id}`)),
+      shoppingRepo.saveItem(tripId, listId, id, data)),
+    removeItem: (id: number) => mutate(() => shoppingRepo.removeItem(tripId, id)),
+    removeList: (id: number) => mutate(() => shoppingRepo.removeList(tripId, id)),
     createExpense: (id: number, data: ShoppingExpenseWrite) => mutate(async () =>
-      (await apiClient.post(`${pathFor(tripId)}/items/${id}/expense`, data)).data),
+      shoppingRepo.createExpense(tripId, id, data)),
     linkExpense: (id: number, budgetItemId: number | null) => mutate(async () =>
-      (await apiClient.put<{ item: ShoppingItem }>(`${pathFor(tripId)}/items/${id}/expense`, { budget_item_id: budgetItemId })).data.item),
+      shoppingRepo.linkExpense(tripId, id, budgetItemId)),
     reopen: (id: number, deleteExpense: boolean) => mutate(async () =>
-      (await apiClient.post(`${pathFor(tripId)}/items/${id}/reopen`, { delete_expense: deleteExpense })).data),
-    uploadPhoto: (id: number, file: File) => mutate(async () => {
-      const data = new FormData(); data.append('file', file);
-      return (await apiClient.post<{ item: ShoppingItem }>(`${pathFor(tripId)}/items/${id}/photos`, data, {
-        headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000,
-      })).data.item;
-    }),
+      shoppingRepo.reopen(tripId, id, deleteExpense)),
+    uploadPhoto: (id: number, file: File) => mutate(() => shoppingRepo.uploadPhoto(tripId, id, file)),
     removePhoto: (id: number, photoId: string) => mutate(async () =>
-      (await apiClient.delete<{ item: ShoppingItem }>(`${pathFor(tripId)}/items/${id}/photos/${encodeURIComponent(photoId)}`)).data.item),
+      shoppingRepo.removePhoto(tripId, id, photoId)),
     toggle: async (item: ShoppingItem) => {
       useShoppingStore.setState(s => ({
         states: { ...s.states, [key]: { ...(s.states[key] ?? EMPTY), items: (s.states[key] ?? EMPTY).items.map(i => i.id === item.id ? { ...i, purchased: !i.purchased } : i) } },
       }));
-      try { await mutate(() => apiClient.put(`${pathFor(tripId)}/items/${item.id}`, { purchased: !item.purchased })); }
+      try { await mutate(() => shoppingRepo.saveItem(tripId, item.list_id, item.id, { purchased: !item.purchased })); }
       catch (e) { await refresh(); throw e; }
     },
   };

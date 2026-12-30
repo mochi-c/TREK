@@ -1,4 +1,4 @@
-// FE-COMP-LIGHTBOX-001 to FE-COMP-LIGHTBOX-030
+// FE-COMP-LIGHTBOX-001 to FE-COMP-LIGHTBOX-031
 
 // Plyr needs a real media pipeline, so the player is stubbed here.
 vi.mock('./VideoPlayer', () => ({
@@ -19,6 +19,7 @@ import { render, screen, fireEvent } from '../../../tests/helpers/render';
 import { resetAllStores } from '../../../tests/helpers/store';
 import { useSettingsStore } from '../../store/settingsStore';
 import PhotoLightbox from './PhotoLightbox';
+import { cssNorm } from '../../../tests/helpers/css';
 
 const samplePhotos = [
   { id: 'p1', src: '/photos/1.jpg', caption: 'Sunset at the beach' },
@@ -206,12 +207,12 @@ describe('PhotoLightbox', () => {
     expect(screen.getByRole('button', { name: 'Back to full photo' })).toHaveTextContent('150%');
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to full photo' }));
-    expect(img.style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(cssNorm(img.style.transform)).toBe(cssNorm('translate(0px, 0px) scale(1)'));
 
     fireEvent.doubleClick(img);
     expect(img.style.transform).toContain('scale(2.5)');
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByRole('img').style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(cssNorm(screen.getByRole('img').style.transform)).toBe(cssNorm('translate(0px, 0px) scale(1)'));
   });
 
   it('FE-COMP-LIGHTBOX-021: two quick taps zoom in, two quick swipes turn two pages', () => {
@@ -356,5 +357,14 @@ describe('PhotoLightbox', () => {
     expect(screen.getByTestId('lightbox-loading')).toBeInTheDocument();
     fireEvent.error(document.querySelector('img[src="/b.jpg"]') as HTMLImageElement);
     expect(screen.queryByTestId('lightbox-loading')).not.toBeInTheDocument();
+  });
+
+  it('FE-COMP-LIGHTBOX-031: closes when the photo on show is taken away, not when another one is', () => {
+    const onClose = vi.fn();
+    const view = render(<PhotoLightbox photos={samplePhotos} startIndex={1} onClose={onClose} />);
+    view.rerender(<PhotoLightbox photos={samplePhotos.slice(0, 2)} startIndex={1} onClose={onClose} />);
+    expect(onClose).not.toHaveBeenCalled();
+    view.rerender(<PhotoLightbox photos={samplePhotos.slice(0, 1)} startIndex={1} onClose={onClose} />);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -267,6 +267,42 @@ describe('Trips e2e (real auth guard + temp SQLite)', () => {
     expect((await findRow(orm, Trips, { id: trip.body.trip.id }))?.costs_mode).toBe('totals');
   });
 
+  it('200 update keeps whether new places are left out of the route, also through an unrelated edit', async () => {
+    const trip = await request(server).post('/api/trips').set('Cookie', sessionCookie(1)).send({ title: 'Porto' });
+    const put = async (body: Record<string, unknown>) => {
+      const res = await request(server)
+        .put(`/api/trips/${trip.body.trip.id}`)
+        .set('Cookie', sessionCookie(1))
+        .send(body);
+      expect(res.status).toBe(200);
+      return Number(res.body.trip.route_excluded_by_default);
+    };
+    expect(await put({ route_excluded_by_default: true })).toBe(1);
+    expect(await put({ title: 'Porto 2' })).toBe(1);
+    expect(await put({ route_excluded_by_default: false })).toBe(0);
+  });
+
+  it('200 update takes a trip back the way it was answered, its 0/1 flags included', async () => {
+    const created = await request(server).post('/api/trips').set('Cookie', sessionCookie(1)).send({ title: 'Faro' });
+    const url = `/api/trips/${created.body.trip.id}`;
+    const sendBack = async (change: Record<string, unknown>) => {
+      const { trip } = (await request(server).get(url).set('Cookie', sessionCookie(1))).body;
+      return request(server)
+        .put(url)
+        .set('Cookie', sessionCookie(1))
+        .send({ ...trip, ...change });
+    };
+    const renamed = await sendBack({ title: 'Faro 2' });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.trip).toMatchObject({ title: 'Faro 2', is_archived: 0, route_excluded_by_default: 0 });
+    expect((await sendBack({ route_excluded_by_default: true })).status).toBe(200);
+    expect((await sendBack({ title: 'Faro 3' })).body.trip).toMatchObject({
+      title: 'Faro 3',
+      route_excluded_by_default: 1,
+    });
+    expect((await sendBack({ route_excluded_by_default: 7 })).body.trip.route_excluded_by_default).toBe(1);
+  });
+
   it('200 update with a later start moves the leave days of the owner along, off the blocked weekend, and tells the plan (#2604)', async () => {
     // 2030-11-25 is a Monday; the plan blocks Saturday and Sunday by default.
     const trip = await request(server)

@@ -252,6 +252,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'per Maurice i una creixent comunitat de codi obert.',
   'settings.username': 'Usuari',
   'settings.email': 'Correu',
+  'settings.emailPasswordHint': "Introdueix la contrasenya per canviar l'adreça del compte.",
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Administrador',
   'settings.oidcLinked': 'Vinculat amb',
@@ -650,6 +651,9 @@ const settings: TranslationStrings = {
   'settings.placeLanguageApp': 'Igual que l’app',
   'settings.placeLanguageHint':
     'La llengua en què responen la cerca de llocs, els suggeriments i les adreces. Si un lloc no té nom en aquesta llengua, se’n mostra el nom local.',
+  'settings.legColors': 'Un color per a cada tram',
+  'settings.legColorsHint':
+    'Al mapa del dia, cada trajecte en cotxe o a peu té un color propi, i la seva etiqueta al pla del dia porta el mateix.',
   'settings.alwaysShowRoutes': 'Mostra sempre les rutes de reserva',
   'settings.alwaysShowRoutesHint':
     'Dibuixa automàticament al mapa la ruta de cada vol, tren i altra reserva, no cal activar-la una per una.',

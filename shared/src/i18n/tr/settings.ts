@@ -319,6 +319,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice ve büyüyen bir açık kaynak topluluğu tarafından.',
   'settings.username': 'Kullanıcı adı',
   'settings.email': 'E-posta',
+  'settings.emailPasswordHint': 'Hesabın adresini değiştirmek için şifreni gir.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Yönetici',
   'settings.oidcLinked': 'ile bağlantılı',
@@ -645,6 +646,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Kaynak',
   'settings.pluginActivity.columns.when': 'Ne zaman',
   'settings.pluginActivity.columns.status': 'Sonuç',
+  'settings.legColors': 'Her bölüme ayrı renk',
+  'settings.legColorsHint':
+    'Günün haritasında her sürüş ve yürüyüş kendi rengini alır, gün planındaki etiketi de aynı renkte olur.',
   'settings.alwaysShowRoutes': 'Rezervasyon rotalarını her zaman göster',
   'settings.alwaysShowRoutesHint':
     'Haritada her uçuş, tren ve diğer rezervasyonun rotasını, tek tek açmaya gerek kalmadan otomatik olarak gösterir.',

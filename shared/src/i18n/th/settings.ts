@@ -303,6 +303,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'โดยมอริซและชุมชนโอเพ่นซอร์สที่กำลังเติบโต',
   'settings.username': 'ชื่อผู้ใช้',
   'settings.email': 'อีเมล',
+  'settings.emailPasswordHint': 'ป้อนรหัสผ่านของคุณเพื่อเปลี่ยนที่อยู่อีเมลของบัญชี',
   'settings.role': 'บทบาท',
   'settings.roleAdmin': 'ผู้ดูแลระบบ',
   'settings.oidcLinked': 'เชื่อมโยงกับ',
@@ -583,6 +584,8 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'กำลังซิงค์ {count}...',
   'settings.offline.banner.failed': 'ไม่สามารถซิงค์: {count}',
   'settings.offline.banner.conflicts': 'ข้อขัดแย้ง: {count}',
+  'settings.legColors': 'แยกสีแต่ละช่วงทาง',
+  'settings.legColorsHint': 'บนแผนที่ของวัน การขับรถและการเดินแต่ละช่วงจะมีสีของตัวเอง และป้ายในแผนรายวันจะใช้สีเดียวกัน',
   'settings.alwaysShowRoutes': 'แสดงเส้นทางการจองเสมอ',
   'settings.alwaysShowRoutesHint':
     'วาดเส้นทางโดยอัตโนมัติสำหรับทุกเที่ยวบิน รถไฟ และการจองอื่นๆ บนแผนที่ โดยไม่จำเป็นต้องเปิดเส้นทางต่อรายการ',

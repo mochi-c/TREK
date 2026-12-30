@@ -533,9 +533,8 @@ export class DocSyncService {
         },
       );
       const gone = supersededId !== null && Number(supersededId) !== Number(file.id);
-      const starred = gone && !!superseded?.starred;
       if (gone) {
-        if (starred) await this.tripFiles.setStarred(Number(file.id), 1);
+        if (superseded?.starred) await this.tripFiles.setStarred(Number(file.id), 1);
         await this.fileLinks.copySelectIgnore(Number(file.id), supersededId as number);
         await this.files.softDeleteFile(supersededId as number);
       }
@@ -547,7 +546,7 @@ export class DocSyncService {
         contentSha256: sha256,
         errorCode: null,
       });
-      return { created: starred ? { ...file, starred: 1 } : file, retired: gone ? (supersededId as number) : null };
+      return { created: gone ? await this.files.fileWithLinks(Number(file.id)) : file, retired: gone ? (supersededId as number) : null };
     });
 
     // Announced only once it is committed: a rolled-back transaction that had
@@ -586,6 +585,7 @@ export class DocSyncService {
     // upstream after the person watched it go.
     if ((file as { deleted_at?: string | null }).deleted_at) return 'not_found';
 
+    const uid = (await this.existingUid(ctx.link.id, itemId)) ?? newTrekDocUid();
     let sha256 = local.sha256;
     let stream: Readable;
     try {
@@ -600,7 +600,6 @@ export class DocSyncService {
       return 'provider_error';
     }
 
-    const uid = (await this.existingUid(ctx.link.id, itemId)) ?? newTrekDocUid();
     const res = await ctx.provider.push(ctx.ref, ctx.scope, {
       body: stream,
       fileName: local.name,
@@ -611,7 +610,7 @@ export class DocSyncService {
       remoteId: remoteId ?? undefined,
       trekDocUid: uid,
       trekTripUid: `trek-trip-${ctx.link.trip_id}`,
-    });
+    }).finally(() => stream.destroy());
 
     if (docFailed(res)) {
       await this.upsertItem(ctx.link, { itemId, fileId: local.fileId, state: 'error', errorCode: res.error.code, trekDocUid: uid });
